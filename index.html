@@ -4,7 +4,7 @@
 <style>#cheerQuick{display:none!important}</style><style>.inv{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-align:left}.inv-t{font-weight:700;font-size:15px;color:var(--ink)}.inv-p{margin:6px 0 10px;font-size:13px;color:var(--muted);line-height:1.5}.inv-code{font-size:13px;color:var(--muted);margin-bottom:10px}.inv-code b{font:700 20px var(--num);letter-spacing:3px;color:var(--ink);margin-left:6px}.inv-btns{display:flex;gap:8px;flex-wrap:wrap}.inv-btns button{flex:1;min-width:120px}.inv-add{display:flex;gap:8px;margin-top:12px}.inv-add input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 15px var(--body);text-transform:uppercase;letter-spacing:2px}.cl-inv{display:block;width:100%;margin:12px 0 4px;padding:12px;border:1px dashed var(--line);border-radius:14px;background:transparent;color:var(--accent);font-weight:700}.tl-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9000;max-width:86vw;padding:12px 16px;border-radius:14px;background:#14181D;color:#fff;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:opacity .5s}.tl-toast.out{opacity:0}</style><style>.top-row{min-height:40px}
 #datePick{position:relative;cursor:pointer;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23454D57' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 10h18'/%3E%3C/svg%3E") center/18px 18px no-repeat!important}
 #datePick::-webkit-calendar-picker-indicator{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;opacity:0!important;cursor:pointer}
-#datePick::-webkit-datetime-edit{opacity:0}</style><style>body.kb .tabs{display:none}body.kb .ch-compose{bottom:0;padding-bottom:8px}body.kb #v-cheer #cheerList{padding-bottom:84px}</style><style>.mod.inj{background:rgba(255,255,255,.45);border-style:dashed;border-color:color-mix(in oklab,var(--bad) 45%,var(--line))}.mod.inj .pn,.mod.inj .ct{color:var(--muted)}.mod.inj .wn{color:var(--bad)}.st-inj h2{color:var(--bad)}.lp-inj{display:block;width:100%;margin-top:12px}</style></head><body>
+#datePick::-webkit-datetime-edit{opacity:0}</style><style>body.kb .tabs{display:none}body.kb .ch-compose{bottom:0;padding-bottom:8px}body.kb #v-cheer #cheerList{padding-bottom:84px}</style><style>.mod.inj{background:rgba(255,255,255,.45);border-style:dashed;border-color:color-mix(in oklab,var(--bad) 45%,var(--line))}.mod.inj .pn,.mod.inj .ct{color:var(--muted)}.mod.inj .wn{color:var(--bad)}.st-inj h2{color:var(--bad)}.lp-inj{display:block;width:100%;margin-top:12px}</style><style>.hist-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}.hist-row{text-align:left;font-size:14px}</style></head><body>
 
 
 <title>🏋️训练日记</title>
@@ -1310,7 +1310,28 @@ async function pump(date){ if(!S.db){setSync("离线 · 已存在手机里,联�
     if(!q){clearTimeout(S.retryT&&S.retryT[date]);S.retryT=S.retryT||{};S.retryT[date]=setTimeout(()=>pump(date),15000)}}
   finally{S.inflight[date]=false}}
 let catChain=Promise.resolve();
-function saveCatalog(list){S.catalog=list;render();if(!S.db)return;const body={list:clone(list)};S.catW=(S.catW||0)+1;
+/* 自动找回:记录里出现过、动作列表里却没有的动作(正常删除有记录的动作只会隐藏,不会消失),说明动作列表被意外覆盖了,直接补回来 */
+function repairCatalog(){if(!S.db||!S.base||!S.loaded||S.fromCache||!S.catReady||!S.catServer||S.catW>0||S.repairing)return;
+  const have=new Set((S.catalog||[]).map(e=>e.id)),lib=libItems(),last={};
+  Object.keys(S.days||{}).sort().forEach(d=>{const en=(S.days[d]||{}).entries||{};Object.keys(en).forEach(id=>{last[id]=en[id]})});
+  const miss=Object.keys(last).filter(id=>!have.has(id)&&lib.some(e=>e.id===id));if(!miss.length)return;
+  S.repairing=true;const list=clone(S.catalog||[]);
+  miss.forEach(id=>{const it=clone(lib.find(e=>e.id===id)),en=last[id]||{};if(en.unit&&it.kind!=="cardio"&&it.kind!=="time")it.units={[en.variant||(it.variants||[])[0]||""]:en.unit};list.push(it)});
+  saveCatalog(list);setTimeout(()=>{S.repairing=false},3000);
+  try{tlToast("已从训练记录里自动找回 "+miss.length+" 个动作")}catch(e){}}
+async function histOpen(){const m=$("bkMsg"),box=$("histBox");if(!box)return;if(!S.db){if(m)m.textContent="连上云端后才能查看。";return}
+  box.innerHTML='<div class="sync">正在读取…</div>';
+  try{const q=await S.db.collection(S.base+"/catalog_hist/v").orderBy("t","desc").limit(15).get();
+    if(!q.docs.length){box.innerHTML='<div class="sync" style="white-space:normal">还没有历史版本。以后每次改动作列表,旧版本都会自动留一份在这里。</div>';return}
+    box.innerHTML='<div class="hist-list">'+q.docs.map(d=>{const v=d.data()||{},dt=new Date(v.t||+d.id);return '<button class="ghost hist-row" data-act="histRestore" data-id="'+esc(d.id)+'">'+(dt.getMonth()+1)+'月'+dt.getDate()+'日 '+String(dt.getHours()).padStart(2,"0")+':'+String(dt.getMinutes()).padStart(2,"0")+' 之前 · '+(v.n!=null?v.n:(v.list||[]).length)+' 个动作</button>'}).join("")+'</div>'}
+  catch(e){box.innerHTML='<div class="sync">读取失败,请稍后再试。</div>'}}
+async function histRestore(id){try{const sn=await S.db.doc(S.base+"/catalog_hist/v/"+id).get();const v=sn.exists?sn.data():null;if(!v||!Array.isArray(v.list))return;
+    if(!confirm("把动作列表恢复成这个版本("+v.list.filter(e=>!e.hidden).length+" 个动作)?训练记录不受影响。"))return;
+    S.histAt=0;saveCatalog(clone(v.list));const m=$("bkMsg");if(m)m.textContent="已恢复。";const b=$("histBox");if(b)b.innerHTML=""}catch(e){}}
+function saveCatalog(list){const prev=Array.isArray(S.catalog)?clone(S.catalog):null;S.catalog=list;render();if(!S.db)return;const body={list:clone(list)};S.catW=(S.catW||0)+1;
+  /* 每次改动作列表前,把旧版本留一份(10 分钟内连续改只留最早那份),随时可以在「设置 → 备份」里恢复 */
+  if(prev&&prev.length&&(!S.histAt||Date.now()-S.histAt>600000)&&JSON.stringify(prev)!==JSON.stringify(list)){S.histAt=Date.now();const ts=Date.now();
+    catChain=catChain.then(()=>S.db.doc(S.base+"/catalog_hist/v/"+ts).set({list:prev,t:ts,n:prev.filter(e=>!e.hidden).length})).catch(()=>{})}
   catChain=catChain.then(()=>S.db.doc(S.base+"/catalog").set(body)).then(()=>setSync("已保存到云端"),()=>setSync("动作列表保存失败",true)).finally(()=>{S.catW--;S.catAt=Date.now()})}
 
 /* 第一次打开时,如果有人提前为这个账号准备了动作和历史记录(imports/<邮箱>),就搬进自己的私有空间 */
@@ -1360,10 +1381,10 @@ async function boot(){ if(sbOn()){S.sandbox=true;S.skin="default";applySkin();S.
   initChat(db).catch(e=>{S.chatErr="加密聊天初始化失败,请刷新重试。";if(S.tab==="cheer")renderCheer()});
   try{const c=await db.doc(S.base+"/catalog").get();if(!c.exists)await importPending(db,usr)}catch(e){}
   db.collection(S.base+"/train/days").orderBy("date","desc").limit(1000).onSnapshot(snap=>{
-    const m={};snap.docs.forEach(d=>{const v=d.data();if(v&&v.date)m[v.date]=v});S.days=m;S.dates=null;S.loaded=true;S.fromCache=false;maybeMigrate();saveCache();
+    const m={};snap.docs.forEach(d=>{const v=d.data();if(v&&v.date)m[v.date]=v});S.days=m;S.dates=null;S.loaded=true;S.fromCache=false;maybeMigrate();saveCache();setTimeout(repairCatalog,0);
     if(!Object.keys(S.inflight).some(k=>S.inflight[k]))setSync(pendCount()?"还有 "+pendCount()+" 天的记录待同步":"已同步");render()},
     e=>{console.error("days listener",e);setSync("云端连接中断,请刷新页面"+(e&&e.code?"("+e.code+")":""),true)});
-  db.doc(S.base+"/catalog").onSnapshot(s=>{if(S.catW>0)return; /* 本机正在保存动作列表时,不被旧数据盖回去 */const v=s.exists?s.data():null;S.catalog=v&&Array.isArray(v.list)?clone(v.list):null;S.catReady=true;maybeMigrate();saveCache();render()},()=>{S.catReady=true;render()});
+  db.doc(S.base+"/catalog").onSnapshot(s=>{if(S.catW>0)return; /* 本机正在保存动作列表时,不被旧数据盖回去 */const v=s.exists?s.data():null;S.catalog=v&&Array.isArray(v.list)?clone(v.list):null;S.catReady=true;S.catServer=S.catServer||!s.fromCache;maybeMigrate();saveCache();render();setTimeout(repairCatalog,0)},()=>{S.catReady=true;render()});
 }
 
 /* ---------- 渲染 ---------- */
@@ -1403,7 +1424,8 @@ function renderTrain(){
   {const nb=$("ntBtn");nb.classList.toggle("has",!!dy.note);nb.setAttribute("aria-label",dy.note?"今日备注(已写)":"今日备注")}
   $("mmRow").hidden=!!S.part||!cat.length;
   let h="";
-  if(!S.part&&!cat.length){$("exList").innerHTML=S.db&&!S.catReady?'<div class="empty">正在读取…</div>':'<div class="onboard"><b>先挑选你要练的动作</b><p>选好后,这里会按部位告诉你今天该练什么。</p><button class="primary" data-act="obOpen">选择动作</button></div>';if(!(S.db&&!S.catReady)&&!S.obShown){S.obShown=true;setTimeout(obOpen,200)}return}
+  const obWait=S.db&&(!S.catReady||!S.loaded||S.fromCache||Object.keys(S.days||{}).length>0); /* 有训练记录的人绝不是新用户:等记录和动作都从云端确认,缺的动作会自动从记录里找回 */
+  if(!S.part&&!cat.length){$("exList").innerHTML=obWait?'<div class="empty">正在读取…</div>':'<div class="onboard"><b>先挑选你要练的动作</b><p>选好后,这里会按部位告诉你今天该练什么。</p><button class="primary" data-act="obOpen">选择动作</button></div>';if(!obWait&&!S.obShown){S.obShown=true;setTimeout(obOpen,200)}return}
   if(!S.part){ // 总览:按「今天该不该练」分组。只有一天里把该部位所有动作都做完才算练过:当天做完=已练;昨天做完=休息;其余都算要练
     const cols=4;
     const dates=allDates().filter(x=>x<=S.date).slice().reverse(),yest=shift(S.date,-1);
@@ -2263,7 +2285,7 @@ function renderSet(){const el=$("v-set"),cat=setCat(),on=cat.filter(e=>!e.hidden
       +'<div class="pk-cols"><div class="pk-col"><div class="pk-t">未选</div>'+(uns.length?uns.map(it=>chip(it,false)).join(""):'<div class="pk-e">全部选上了</div>')+'</div>'
       +'<div class="pk-col sel"><div class="pk-t">已选</div>'+(sel.length?sel.map(it=>chip(it,true)).join(""):'<div class="pk-e">还没选</div>')+'</div></div></details>'});
   h+='</div></details></div>';
-  h+='<div class="menu-lbl">备份</div><div class="menu-card"><div class="menu-row col"><span class="mi-t">导出我的训练记录</span><p class="mi-p" style="margin:4px 0 8px">把你的全部训练记录导出成表格文件(CSV,Excel 和 Google 表格都能打开),每个动作一行,每组一格。建议隔一阵导出一次,存到自己的网盘里。</p><button class="ghost" data-act="exportCsv">⬇ 导出表格</button><div class="sync" id="expMsg" style="white-space:normal;margin-top:6px"></div></div><div class="menu-row col"><span class="mi-t">完整备份 / 恢复</span><p class="mi-p" style="margin:4px 0 8px">把训练记录、动作列表和各项设置打包成一个 .json 文件;也可以导入旧版或之前导出的备份。</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" data-act="exportJson">⬇ 导出完整备份</button><button class="ghost" data-act="importJson">⬆ 导入备份</button></div><div class="sync" id="bkMsg" style="white-space:normal;margin-top:6px"></div></div></div>';
+  h+='<div class="menu-lbl">备份</div><div class="menu-card"><div class="menu-row col"><span class="mi-t">导出我的训练记录</span><p class="mi-p" style="margin:4px 0 8px">把你的全部训练记录导出成表格文件(CSV,Excel 和 Google 表格都能打开),每个动作一行,每组一格。建议隔一阵导出一次,存到自己的网盘里。</p><button class="ghost" data-act="exportCsv">⬇ 导出表格</button><div class="sync" id="expMsg" style="white-space:normal;margin-top:6px"></div></div><div class="menu-row col"><span class="mi-t">完整备份 / 恢复</span><p class="mi-p" style="margin:4px 0 8px">把训练记录、动作列表和各项设置打包成一个 .json 文件;也可以导入旧版或之前导出的备份。</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" data-act="exportJson">⬇ 导出完整备份</button><button class="ghost" data-act="importJson">⬆ 导入备份</button><button class="ghost" data-act="histOpen">↺ 动作列表历史版本</button></div><div id="histBox"></div><div class="sync" id="bkMsg" style="white-space:normal;margin-top:6px"></div></div></div>';
   {const fu=window.FB&&FB.user&&FB.user();if(fu)h+='<div class="menu-lbl">账号</div><div class="menu-card"><div class="menu-row col"><span class="mi-t">'+esc(fu.displayName||"已登录")+'</span><p class="mi-p" style="margin:4px 0 8px">'+esc(fu.email||"")+' · Google 账号登录</p><button class="ghost" data-act="fbLogout">退出登录</button></div></div>'}
   h+='<div class="menu-lbl">测试</div><div class="menu-card"><div class="menu-row col"><span class="mi-t">体验新用户流程</span><p class="mi-p" style="margin:4px 0 8px">用一个空白账号从头走一遍新用户第一次进来的流程。测试中的操作不会保存,随时可以退出,你的真实记录不受影响。</p>'+(S.sandbox?'<button class="ghost" data-act="sbExit">退出测试模式</button>':'<button class="ghost" data-act="sbEnter">🧪 开始测试</button>')+'</div></div>';
   const df=draftDiff();
@@ -2804,7 +2826,7 @@ document.addEventListener("click",ev=>{
   else if(a==="cheerDel"){if(b.dataset.sure){S.db&&S.db.doc("dm/"+S.uid+"/m/"+b.dataset.id).delete().catch(()=>{})}else{b.dataset.sure="1";b.textContent="确认删除"}}
   else if(a==="exMu"){const ex=S.draft&&exById(S.draft.exId);if(!ex)return;$("mmTitle").textContent=ex.name;$("mmBody").innerHTML=exDemoHtml(ex)+'<div class="demo-h" style="margin-top:14px">训练到的肌肉</div>'+exMuscHtml(ex);$("mm").hidden=false;$("mmBody").parentNode.scrollTop=0;demoRun(ex)}
   else if(a==="obOpen"){obOpen()}
-  else if(a==="exportCsv"){exportCsv()}else if(a==="exportJson"){exportJson()}else if(a==="importJson"){importJson()}else if(a==="fbLogout"){if(confirm("确定退出登录吗?"))window.FB&&FB.logout()}
+  else if(a==="exportCsv"){exportCsv()}else if(a==="exportJson"){exportJson()}else if(a==="histOpen"){histOpen()}else if(a==="histRestore"){histRestore(b.dataset.id)}else if(a==="importJson"){importJson()}else if(a==="fbLogout"){if(confirm("确定退出登录吗?"))window.FB&&FB.logout()}
   else if(a==="gRen"){gRenOpen()}
   else if(a==="gnClose"){$("gn").hidden=true}
   else if(a==="gnSave"){gRenSave()}
