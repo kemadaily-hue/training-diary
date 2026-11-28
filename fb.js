@@ -11,15 +11,16 @@ if(FBOK){try{firebase.initializeApp(cfg);auth=firebase.auth();fs=firebase.firest
 var E="_e_";
 function enc(x){if(Array.isArray(x))return x.map(enc);if(x&&typeof x==="object"){var o={};for(var k in x){if(x[k]===undefined)continue;o[k===""?E:k]=enc(x[k])}return o}return x}
 function dec(x){if(Array.isArray(x))return x.map(dec);if(x&&typeof x==="object"&&!(x.toDate&&x.seconds!=null)){var o={};for(var k in x)o[k===E?"":k]=dec(x[k]);return o}return x}
-function wDS(s){return{id:s.id,exists:s.exists,data:function(){return s.exists?dec(s.data()):undefined},ref:wDoc(s.ref)}}
+function wDS(s){return{id:s.id,exists:s.exists,fromCache:!!(s.metadata&&s.metadata.fromCache),data:function(){return s.exists?dec(s.data()):undefined},ref:wDoc(s.ref)}}
 function wQS(q){var ds=q.docs.map(wDS);return{docs:ds,size:ds.length,empty:!ds.length,forEach:function(f){ds.forEach(f)}}}
 function wDoc(r){return{id:r.id,path:r.path,
-  get:function(){return r.get().then(wDS)},
+  get:function(o){return (o?r.get(o):r.get()).then(wDS)},
   set:function(d,o){return o?r.set(enc(d),o):r.set(enc(d))},
   update:function(d){return r.set(enc(d),{merge:true})},
   delete:function(){return r.delete()},
   collection:function(c){return wCol(r.collection(c))},
-  onSnapshot:function(cb,er){return r.onSnapshot(function(s){cb(wDS(s))},er||function(){})}}}
+  /* 本机缓存里「没有这个文档」不算数(缓存可能被清掉了),等云端确认后再通知 */
+  onSnapshot:function(cb,er){var last=null;return r.onSnapshot({includeMetadataChanges:true},function(s){if(s.metadata&&s.metadata.fromCache&&!s.exists)return;var k=(s.exists?"1":"0")+JSON.stringify(s.exists?s.data():null);if(k===last)return;last=k;cb(wDS(s))},er||function(){})}}}
 function wCol(q){return{path:q.path,
   doc:function(id){return wDoc(id?q.doc(id):q.doc())},
   where:function(f,op,v){return wCol(q.where(f,op,v))},
@@ -27,7 +28,7 @@ function wCol(q){return{path:q.path,
   limit:function(n){return wCol(q.limit(n))},
   add:function(d){return q.add(enc(d)).then(wDoc)},
   get:function(){return q.get().then(wQS)},
-  onSnapshot:function(cb,er){return q.onSnapshot(function(s){cb(wQS(s))},er||function(){})}}}
+  onSnapshot:function(cb,er){var last=null;return q.onSnapshot({includeMetadataChanges:true},function(s){if(s.metadata&&s.metadata.fromCache&&s.empty)return;var k=JSON.stringify(s.docs.map(function(d){return[d.id,d.data()]}));if(k===last)return;last=k;cb(wQS(s))},er||function(){})}}}
 var db=FBOK?{collection:function(p){return wCol(fs.collection(p))},doc:function(p){return wDoc(fs.doc(p))}}:null;
 
 try{var _inv=new URLSearchParams(location.search).get("i");if(_inv)sessionStorage.setItem("tl_inv",_inv)}catch(e){}

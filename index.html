@@ -1156,6 +1156,9 @@ function renderOb(){const o=S.ob;if(!o)return;let h;
    +'<div class="ob-foot"><button class="ghost" data-act="obSkip">稍后再选</button><button class="primary" data-act="obSave"'+(o.sel.length?'':' disabled')+'>'+(o.saving?'保存中…':'完成'+(o.sel.length?'('+o.sel.length+')':''))+'</button></div>';
   const sc=$("obBody").querySelector(".ob-list"),top=sc?sc.scrollTop:0;$("obBody").innerHTML=h;const sc2=$("obBody").querySelector(".ob-list");if(sc2)sc2.scrollTop=top}
 async function obSave(){const o=S.ob;if(!o||!o.sel.length||o.saving)return;o.saving=true;renderOb();
+  /* 保险:保存前先问一下云端是不是已经有动作列表了,有的话直接用云端的,绝不覆盖 */
+  if(S.db&&S.base){try{const sn=await S.db.doc(S.base+"/catalog").get({source:"server"});const v=sn.exists?sn.data():null;
+    if(v&&Array.isArray(v.list)&&v.list.length){S.catalog=clone(v.list);S.catReady=true;saveCache();S.ob=null;o.saving=false;const m=$("ob");if(m)m.hidden=true;render();return}}catch(e){}}
   const lib=libItems(),list=o.sel.map(id=>{const it=clone(lib.find(e=>e.id===id));if(it.kind!=="cardio"&&it.kind!=="time"&&!(it.variants||[]).includes("自重"))it.units={[(it.variants||[])[0]||""]:o.unit};return it});
   S.catDraft=list;await saveDraft();o.saving=false;
   if(S.saveMsg&&!S.saveMsg.ok){renderOb();return}
