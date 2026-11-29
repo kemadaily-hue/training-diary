@@ -2466,12 +2466,17 @@ const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function rid(){return b64(crypto.getRandomValues(new Uint8Array(12))).replace(/[^A-Za-z0-9]/g,"").slice(0,14)||String(Date.now())}
 async function initChat(db){
   if(!(window.crypto&&crypto.subtle)){S.chatErr="这个浏览器不支持加密聊天。";return}
-  const ref=db.doc(S.base+"/ckey");const sn=await ref.get();let v=sn.exists?sn.data():null;
+  /* 聊天私钥一旦换掉,以前的消息就再也解不开了。所以必须由云端确认「确实没有」才生成新的;连不上云端就等一会再试,绝不用本机缓存判断 */
+  const ref=db.doc(S.base+"/ckey");let sn=null;
+  for(let i=0;i<6&&!sn;i++){try{sn=await ref.get({source:"server"})}catch(e){await new Promise(r=>setTimeout(r,2000*(i+1)))}}
+  if(!sn){S.chatErr="网络不好,聊天暂时连不上。请联网后重新打开 App。";if(S.tab==="cheer")renderCheer();return}
+  let v=sn.exists?sn.data():null;
   if(!v||!v.priv||!v.pub){const kp=await crypto.subtle.generateKey(EC,true,["deriveKey"]);
     v={priv:await crypto.subtle.exportKey("jwk",kp.privateKey),pub:await crypto.subtle.exportKey("jwk",kp.publicKey)};await ref.set(v)}
   S.myPriv=await crypto.subtle.importKey("jwk",v.priv,EC,false,["deriveKey"]);S.myPub=v.pub;
-  const kr=db.doc("keys/"+S.uid);const ks=await kr.get();const kv=ks.exists?ks.data():null;
-  if(!kv||stableStr(kv.pub)!==stableStr(v.pub))await kr.set({pub:v.pub});
+  const kr=db.doc("keys/"+S.uid);let ks=null;try{ks=await kr.get({source:"server"})}catch(e){ks=await kr.get()}const kv=ks.exists?ks.data():null;
+  if(!kv||stableStr(kv.pub)!==stableStr(v.pub)){const old=((kv&&kv.old)||[]).filter(x=>stableStr(x)!==stableStr(v.pub));if(kv&&kv.pub&&stableStr(kv.pub)!==stableStr(v.pub))old.push(kv.pub);
+    await kr.set(old.length?{pub:v.pub,old:old.slice(-5)}:{pub:v.pub})}
   db.collection("dm/"+S.uid+"/m").limit(1000).onSnapshot(snap=>{S.sent=snap.docs.map(d=>Object.assign({id:d.id,from:S.uid},d.data()));chatChanged()},()=>{});
   subGroups(db,S.uid);
   db.collection("friends/"+S.uid+"/f").limit(500).onSnapshot(fs=>{S.friends=new Set(fs.docs.map(d=>d.id));fs.docs.forEach(d=>watchKey(db,d.id));S.friendsReady=true;chatChanged();if(!$("np").hidden)renderNp()},()=>{S.friendsReady=true;chatChanged()});
@@ -2497,15 +2502,32 @@ async function encWith(k,text){const iv=crypto.getRandomValues(new Uint8Array(12
   const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,typeof text==="string"?new TextEncoder().encode(text):text);return{iv:b64(iv),ct:b64(ct)}}
 async function decWith(k,e){return crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(e.iv)},k,unb64(e.ct))}
 async function enc(u,text){const k=await aesFor(u);if(!k)throw new Error("nokey");return encWith(k,text)}
-function loadGroupKeys(){Object.values(S.groups).forEach(g=>{if(S.gkeys[g.gk]||!g.keys||!g.keys[S.uid])return;
-  S.gkeys[g.gk]=aesFor(g.creator).then(pk=>{if(!pk){delete S.gkeys[g.gk];return null}return decWith(pk,g.keys[S.uid])})
+S.aesOld={};S.gksrc={};S.gfail={};
+/* 对方以前用过的公钥(换过密钥时留下的),用来解开换钥匙之前的消息 */
+function aesOldFor(u){if(!S.myPriv||!S.pubs[u])return Promise.resolve([]);const olds=S.pubs[u].old||[];if(!olds.length)return Promise.resolve([]);
+  if(!S.aesOld[u])S.aesOld[u]=Promise.all(olds.map(pb=>crypto.subtle.importKey("jwk",pb,EC,false,[]).then(pk=>crypto.subtle.deriveKey({name:"ECDH",public:pk},S.myPriv,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])).catch(()=>null))).then(a=>a.filter(Boolean));
+  return S.aesOld[u]}
+async function decAny(keys,e){for(const k of keys){try{return await decWith(k,e)}catch(_){}}throw new Error("nodec")}
+/* 自己建的群:如果某个成员换过密钥、解不开群钥匙了,就用他现在的公钥重新给他一份,他就能看回全部群消息 */
+S.healing={};
+async function healGroups(){if(!S.db||!S.myPriv)return;for(const g of Object.values(S.groups)){if(g.creator!==S.uid||!g.keys||!g.keys[S.uid]||S.healing[g.gk])continue;
+  S.healing[g.gk]=1;try{const self=await aesFor(S.uid);if(!self)continue;let raw;try{raw=await decWith(self,g.keys[S.uid])}catch(e){continue}
+    const fix={};for(const u of (g.members||[])){if(u===S.uid)continue;const pk=await aesFor(u);if(!pk)continue;
+      let ok=false;if(g.keys[u]){try{await decWith(pk,g.keys[u]);ok=true}catch(e){}}
+      if(!ok)fix[u]=await encWith(pk,raw)}
+    if(Object.keys(fix).length)await S.db.doc("gm/"+S.uid+"/g/"+g.gk.split("/")[1]).set({keys:fix},{merge:true})}
+  catch(e){}finally{setTimeout(()=>{delete S.healing[g.gk]},30000)}}}
+function loadGroupKeys(){setTimeout(healGroups,500);Object.values(S.groups).forEach(g=>{if(!g.keys||!g.keys[S.uid])return;
+  const src=stableStr([g.keys[S.uid],(S.pubs[g.creator]||{}).k||(g.creator===S.uid?"me":""),((S.pubs[g.creator]||{}).old||[]).length]);if(S.gkeys[g.gk]&&S.gksrc[g.gk]===src)return;S.gksrc[g.gk]=src;
+  S.gkeys[g.gk]=aesFor(g.creator).then(async pk=>{if(!pk){delete S.gkeys[g.gk];delete S.gksrc[g.gk];return null}
+      try{return await decWith(pk,g.keys[S.uid])}catch(e){const olds=g.creator===S.uid?[]:await aesOldFor(g.creator);try{return await decAny(olds,g.keys[S.uid])}catch(_){S.gfail[g.gk]=true;setTimeout(chatChanged,0);return null}}})
     .then(raw=>raw&&crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt","decrypt"]))
-    .then(k=>{if(!k){delete S.gkeys[g.gk];return null}if(g.nm)decWith(k,g.nm).then(b=>{S.gname[g.gk]=new TextDecoder().decode(b);render()},()=>{});setTimeout(chatChanged,0);return k})
+    .then(k=>{if(!k){if(!S.gfail[g.gk]){delete S.gkeys[g.gk];delete S.gksrc[g.gk]}return null}delete S.gfail[g.gk];if(g.nm)decWith(k,g.nm).then(b=>{S.gname[g.gk]=new TextDecoder().decode(b);render()},()=>{});setTimeout(chatChanged,0);return k})
     .catch(()=>null)})}
 function keyForMsg(m){return m.g?(S.gkeys[m.g]||Promise.resolve(null)):aesFor(m.from===S.uid?m.to:m.from)}
 function allMsgs(){const a=S.sent.slice();Object.keys(S.recv).forEach(u=>a.push(...S.recv[u]));Object.keys(S.recvG).forEach(u=>a.push(...S.recvG[u]));return a}
 function decryptAll(){allMsgs().forEach(m=>{const key=m.from+"/"+m.id+"/"+m.iv;if(key in S.plain||!m.iv||!m.ct)return;if(m.g&&!S.gkeys[m.g])return;S.plain[key]=null;
-    keyForMsg(m).then(k=>{if(!k){delete S.plain[key];return}return decWith(k,m).then(b=>{S.plain[key]=new TextDecoder().decode(b)})})
+    keyForMsg(m).then(k=>{if(!k){delete S.plain[key];return}return decWith(k,m).catch(async e=>{if(m.g)throw e;return decAny(await aesOldFor(m.from===S.uid?m.to:m.from),m)}).then(b=>{S.plain[key]=new TextDecoder().decode(b)})})
       .catch(()=>{S.plain[key]="(这条消息无法解密)"}).then(()=>{if(S.tab==="cheer")renderCheer();updDot();if(m.from===S.uid)syncPlans();trainSoon()})})}
 function trainSoon(){clearTimeout(S.trT);S.trT=setTimeout(()=>{if(S.tab==="train"&&S.part)renderTrain()},300)}
 
@@ -2514,7 +2536,7 @@ function trainSoon(){clearTimeout(S.trT);S.trT=setTimeout(()=>{if(S.tab==="train
 S.friends=new Set();S.keyW={};S.myInv=null;
 function watchKey(db,u){if(!db||!u||u===S.uid||S.keyW[u])return;S.keyW[u]=1;
   db.doc("keys/"+u).onSnapshot(d=>{const pub=d.exists?(d.data()||{}).pub:null;if(!pub)return;
-    const k=stableStr(pub);if(!S.pubs[u]||S.pubs[u].k!==k){S.pubs[u]={k,pub};delete S.aes[u]}
+    const k=stableStr(pub);if(!S.pubs[u]||S.pubs[u].k!==k){S.pubs[u]={k,pub};delete S.aes[u];delete S.aesOld[u]}S.pubs[u].old=(d.data()||{}).old||[];
     if(!S.subs[u]){S.subs[u]=1;
       db.collection("dm/"+u+"/m").where("to","==",S.uid).limit(1000).onSnapshot(sp=>{S.recv[u]=sp.docs.map(x=>Object.assign({id:x.id,from:u},x.data()));chatChanged()},()=>{});
       db.collection("dm/"+u+"/m").where("gto","array-contains",S.uid).limit(1000).onSnapshot(sp=>{S.recvG[u]=sp.docs.map(x=>Object.assign({id:x.id,from:u},x.data()));chatChanged()},()=>{});
@@ -2571,7 +2593,7 @@ async function gRenSave(){const c=S.chatWith,v=($("gnInput").value||"").trim();i
 function convName(c){if(!c)return"聊天";if(!isG(c))return S.names[c.slice(2)]||"某人";const gk=c.slice(2),g=S.groups[gk];
   return grpRenamed(c)||S.gname[gk]||(g?(g.members||[]).filter(u=>u!==S.uid).map(u=>S.names[u]||"某人").join("、"):"群聊")}
 function thread(c){const out=[],seen=new Set();const push=(m,text)=>{const k=m.from+"/"+m.id;if(seen.has(k))return;seen.add(k);out.push({id:m.id,from:m.from,t:m.t||0,text,dm:!m.old})};
-  const txt=m=>S.plain[m.from+"/"+m.id+"/"+m.iv];
+  const txt=m=>{const t=S.plain[m.from+"/"+m.id+"/"+m.iv];return t==null&&m.g&&S.gfail[m.g]?"🔒 暂时解不开(等建群的人打开一次 App 就会自动恢复)":t};
   if(isG(c)){const gk=c.slice(2);allMsgs().filter(m=>m.g===gk).forEach(m=>push(m,txt(m)))}
   else{const u=c.slice(2);S.sent.filter(m=>m.to===u&&!m.g).forEach(m=>push(m,txt(m)));(S.recv[u]||[]).forEach(m=>push(m,txt(m)));
     if(u===legacyPartner()&&(S.cheers||[]).every(m=>m.uid===u||m.uid===S.uid))(S.cheers||[]).forEach(m=>push({id:m.id,from:m.uid,t:m.t,old:1},m.text||""))}
