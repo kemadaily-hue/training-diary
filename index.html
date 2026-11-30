@@ -2593,7 +2593,8 @@ async function gRenSave(){const c=S.chatWith,v=($("gnInput").value||"").trim();i
 function convName(c){if(!c)return"聊天";if(!isG(c))return S.names[c.slice(2)]||"某人";const gk=c.slice(2),g=S.groups[gk];
   return grpRenamed(c)||S.gname[gk]||(g?(g.members||[]).filter(u=>u!==S.uid).map(u=>S.names[u]||"某人").join("、"):"群聊")}
 function thread(c){const out=[],seen=new Set();const push=(m,text)=>{const k=m.from+"/"+m.id;if(seen.has(k))return;seen.add(k);out.push({id:m.id,from:m.from,t:m.t||0,text,dm:!m.old})};
-  const txt=m=>{const t=S.plain[m.from+"/"+m.id+"/"+m.iv];return t==null&&m.g&&S.gfail[m.g]?"🔒 暂时解不开(等建群的人打开一次 App 就会自动恢复)":t};
+  const txt=m=>{const t=S.plain[m.from+"/"+m.id+"/"+m.iv];if(t!=null||!m.g||!S.gfail[m.g])return t;const cr=(S.groups[m.g]||{}).creator;
+    return cr===S.uid?"🔒 解不开:你的聊天钥匙换过,这个群以前的消息找不回来了":"🔒 暂时解不开 · 等群主「"+(S.names[cr]||"建群的人")+"」打开一次新版 App 就会自动恢复"};
   if(isG(c)){const gk=c.slice(2);allMsgs().filter(m=>m.g===gk).forEach(m=>push(m,txt(m)))}
   else{const u=c.slice(2);S.sent.filter(m=>m.to===u&&!m.g).forEach(m=>push(m,txt(m)));(S.recv[u]||[]).forEach(m=>push(m,txt(m)));
     if(u===legacyPartner()&&(S.cheers||[]).every(m=>m.uid===u||m.uid===S.uid))(S.cheers||[]).forEach(m=>push({id:m.id,from:m.uid,t:m.t,old:1},m.text||""))}
