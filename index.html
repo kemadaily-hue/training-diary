@@ -1722,7 +1722,7 @@ function renderProg(){const el=$("v-prog");if(S.progEx&&exById(S.progEx))return 
   h+='</tbody></table></div></details></div>';
   // 部位整体
   const pr=BASES.filter(b=>b!=="有氧"&&b!=="拉伸").map(b=>({b,ps:partSeries(b)})).filter(x=>x.ps.length);
-  if(pr.length){h+='<div class="sec">'+foldHead("p_part","每个部位的变化",false)+'<p>把同一部位的所有动作合在一起,最近 7 天和再往前 7 天比。只拿两周都做过的动作来比,多练或少练的动作不算进去。力量:这些动作最大重量的平均变化;容量:这些动作的 重量 × 次数 合计的变化。点进去看曲线。</p><div class="list">';
+  if(pr.length){h+='<div class="sec">'+foldHead("p_part","每个部位的变化",false)+'<p>把同一部位的所有动作合在一起,最近 7 天和再往前 7 天比。只拿两周都做过的动作来比,多练或少练的动作不算进去。力量:这些动作最大重量的平均变化;容量:这些动作平均每次练的 重量 × 次数 的变化,练得勤不勤不影响结果。点进去看曲线。</p><div class="list">';
     pr.forEach(({b,ps})=>{const last=ps[ps.length-1],si=ps.map(x=>x.str).filter(v=>v!=null),w=partWoW(b);
       h+='<button class="pl" data-act="progPart" data-p="'+esc(b)+'"><span class="m"><span class="nm"><i class="dot '+(BASE_C[b]||"upper")+'"></i> '+esc(b)+'</span><br><span class="sb">'+(w?esc(w.label):'近两周没练 · '+esc(ago(last.date)))+'</span></span>'+spark(si)
         +'<span class="val wow">'+(w&&w.na&&w.np?'<span class="wr"><small>力量</small><b class="num '+pcls(w.str)+'">'+(w.str==null?'–':pct(w.str))+'</b></span><span class="wr"><small>容量</small><b class="num '+pcls(w.vol)+'">'+pct(w.vol)+'</b></span>':'<small>'+(w&&!w.na?'近 7 天没练':w&&!w.np?'前 7 天没练':'暂无对比')+'</small>')+'</span></button>'});
@@ -1750,14 +1750,14 @@ function partSeries(b){const exs=catalog().filter(e=>(e.base||e.part)===b&&e.kin
   return out}
 /* 周环比:最近 7 天(含今天) vs 再往前 7 天。力量 = 两段都练过的动作,各自最重 ÷ 上段最重 的平均;容量 = 两段总容量之比 */
 function partWoW(b){const exs=catalog().filter(e=>(e.base||e.part)===b&&e.kind!=="cardio"&&e.kind!=="time"),t=todayStr(),a0=shift(t,-6),p0=shift(t,-13);
-  const W={a:{vol:0,vk:{},top:{},n:0},p:{vol:0,vk:{},top:{},n:0}};
+  const W={a:{vol:0,vk:{},vc:{},top:{},n:0},p:{vol:0,vk:{},vc:{},top:{},n:0}};
   allDates().forEach(d=>{if(d<p0||d>t)return;const X=d>=a0?W.a:W.p,en=day(d).entries||{};let hit=false;
-    exs.forEach(ex=>{const e=en[ex.id];if(!e)return;hit=true;const m=metric(ex,e),u=unitOf(ex,e);if(!isAssist(ex)){const v=u==="公斤"?m.vol/LB2KG:(m.vol||0);X.vol+=v;X.vk[ex.id]=(X.vk[ex.id]||0)+v}
+    exs.forEach(ex=>{const e=en[ex.id];if(!e)return;hit=true;const m=metric(ex,e),u=unitOf(ex,e);if(!isAssist(ex)){const v=u==="公斤"?m.vol/LB2KG:(m.vol||0);X.vol+=v;X.vk[ex.id]=(X.vk[ex.id]||0)+v;X.vc[ex.id]=(X.vc[ex.id]||0)+1}
       if(m.top!=null&&m.top>0){const t2=u==="公斤"?m.top/LB2KG:m.top,k=ex.id+"|"+(e.variant||"")+"|"+(u==="公斤"?"磅":u),o=X.top[k];X.top[k]={v:o==null?t2:(isAssist(ex)?Math.min(o.v,t2):Math.max(o.v,t2)),as:isAssist(ex)}}});if(hit)X.n++});
   if(!W.a.n&&!W.p.n)return null;
   const rs=Object.keys(W.a.top).filter(k=>W.p.top[k]).map(k=>W.a.top[k].as?W.p.top[k].v/W.a.top[k].v:W.a.top[k].v/W.p.top[k].v);
-  /* 只拿两周都做过的动作比,避免「上周少练了几个动作」让这周看起来暴涨 */
-  const ck=Object.keys(W.a.vk).filter(id=>W.p.vk[id]>0&&W.a.vk[id]>0),va=ck.reduce((x,id)=>x+W.a.vk[id],0),vp=ck.reduce((x,id)=>x+W.p.vk[id],0);
+  /* 只拿两周都做过的动作比,而且比的是「平均每次」的容量:多练几个动作、多练几次,都不会让数字虚高 */
+  const ck=Object.keys(W.a.vk).filter(id=>W.p.vk[id]>0&&W.a.vk[id]>0),va=ck.reduce((x,id)=>x+W.a.vk[id]/W.a.vc[id],0),vp=ck.reduce((x,id)=>x+W.p.vk[id]/W.p.vc[id],0);
   const nc=new Set(Object.keys(W.a.top).filter(k=>W.p.top[k]).map(k=>k.split("|")[0]).concat(ck)).size;
   return {str:rs.length?(rs.reduce((x,y)=>x+y,0)/rs.length-1)*100:null,vol:ck.length&&vp?(va/vp-1)*100:null,na:W.a.n,np:W.p.n,nc,label:"近7天 "+W.a.n+" 次 / 前7天 "+W.p.n+" 次 · 对比 "+nc+" 个两周都做过的动作"}}
 function pct(v){if(v==null)return "–";const r=Math.round(v);return (r>0?"+":"")+r+"%"}
