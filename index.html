@@ -1371,7 +1371,7 @@ async function boot(){ if(sbOn()){S.sandbox=true;S.skin="default";applySkin();S.
       if(S.prevUid===uid&&S.skin&&S.skin!=="default")db.doc(S.base+"/ui").set({skin:S.skin}).catch(()=>{});
       else if(S.skin&&S.skin!=="default"){S.skin="default";applySkin();try{localStorage.setItem("tl_skin","default")}catch(e){}render()}}},()=>{});
   S.body=lsGet("tl_body_"+uid)||{};{const lb=lsGet("tl_bs_"+uid);if(lb){S.bshareOn=!!lb.on;S.bsLocalT=lb.t||0}const bp=lsGet("tl_bodyu_"+uid);if(bp){S.bodyWU=bp.wu||S.bodyWU;S.bodyCU=bp.cu||S.bodyCU}}
-  watchShare(db,uid);db.doc(S.base+"/bodyprefs").onSnapshot(d=>{const v=d.exists?d.data():null;if(v){S.bodyWU=v.wu||S.bodyWU;S.bodyCU=v.cu||S.bodyCU;lsSet("tl_bodyu_"+uid,{wu:S.bodyWU,cu:S.bodyCU});if(S.tab==="body"&&!S.bodyEditing)renderBody()}},()=>{});
+  watchShare(db,uid);if(S.bshareOn)setTimeout(publishShare,3000);db.doc(S.base+"/bodyprefs").onSnapshot(d=>{const v=d.exists?d.data():null;if(v){S.bodyWU=v.wu||S.bodyWU;S.bodyCU=v.cu||S.bodyCU;lsSet("tl_bodyu_"+uid,{wu:S.bodyWU,cu:S.bodyCU});if(S.tab==="body"&&!S.bodyEditing)renderBody()}},()=>{});
   db.collection(S.base+"/body/log").limit(5000).onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{const v=d.data();if(v&&v.date)m[v.date]=v});S.body=m;lsSet("tl_body_"+uid,m);if(S.tab==="body"&&!S.bodyEditing)renderBody()},()=>{});
   S.inj=lsGet("tl_inj_"+uid)||{};
   db.doc(S.base+"/injury").onSnapshot(d=>{if(S.injT&&Date.now()-S.injT<8000)return;S.inj=(d.exists&&(d.data()||{}).g)||{};lsSet("tl_inj_"+uid,S.inj);render()},()=>{});
@@ -1884,14 +1884,15 @@ function renderBody(){const el=$("v-body"),B=S.body||{},t=todayStr(),{wu,cu}=bod
 /* ---------- 体重比赛:只有互为好友、且自己打开了比赛的人,才能看到彼此的体重(腰围不公开) ---------- */
 S.bshare={};S.bsW={};
 function watchShare(db,u){if(!db||!u||S.bsW[u])return;S.bsW[u]=1;
-  db.doc("bodyshare/"+u).onSnapshot(d=>{S.bshare[u]=d.exists?d.data():null;
+  db.doc("bodyshare/"+u).onSnapshot(d=>{S.bshare[u]=d.exists?d.data():null;if(u!==S.uid)delete (S.bsReadErr||{})[u];
     if(u===S.uid){const v=S.bshare[u],st=v?(v.t||0):0;
       /* 本机记得已加入、云端却没有(上次没写成功):以本机为准,再写一次;云端更新的状态(在别的设备上退出/加入)以云端为准 */
       if(S.bsLocalT&&S.bsLocalT>st){if(S.bshareOn&&!(v&&v.on))publishShare();else if(!S.bshareOn&&v&&v.on)S.db.doc("bodyshare/"+S.uid).set({on:false,t:Date.now()}).catch(()=>{})}
-      else{S.bshareOn=!!(v&&v.on);S.bsLocalT=st;lsSet("tl_bs_"+S.uid,{on:S.bshareOn,t:st})}}if(S.tab==="body"&&!S.bodyEditing)renderBody()},()=>{})}
+      else{S.bshareOn=!!(v&&v.on);S.bsLocalT=st;lsSet("tl_bs_"+S.uid,{on:S.bshareOn,t:st})}
+      if(S.bshareOn&&v&&v.on&&!S.bsErr)S.bsErr=null}if(S.tab==="body"&&!S.bodyEditing)renderBody()},()=>{})}
 function sharePts(){const B=S.body||{},o={};Object.keys(B).forEach(d=>{const v=B[d];if(v&&v.w!=null)o[d]=r1(BCONV(+v.w,v.wu||"磅","磅"))});return o}
 async function publishShare(){if(!S.bshareOn||!S.db||!S.uid)return;const fu=window.FB&&FB.user&&FB.user();
-  try{await S.db.doc("bodyshare/"+S.uid).set({on:true,name:(fu&&fu.displayName)||"",t:S.bsLocalT||Date.now(),pts:sharePts()})}catch(e){console.error("bodyshare",e)}}
+  try{await S.db.doc("bodyshare/"+S.uid).set({on:true,name:(fu&&fu.displayName)||"",t:S.bsLocalT||Date.now(),pts:sharePts()});S.bsErr=null}catch(e){console.error("bodyshare",e);S.bsErr=(e&&e.code)||"error"}if(S.tab==="body"&&!S.bodyEditing)renderBody()}
 function saveBodyU(){const v={wu:S.bodyWU||"磅",cu:S.bodyCU||"英寸"};if(S.uid)lsSet("tl_bodyu_"+S.uid,v);if(S.db&&S.base)S.db.doc(S.base+"/bodyprefs").set(v).catch(()=>{})}
 function renderBsSet(){const {wu,cu}=bodyUnits(),on=!!S.bshareOn;
   $("bsSetBody").innerHTML='<div class="bss-row"><div><b>体重比赛</b><p>'+(on?'已加入。你的好友能看到你的体重变化(腰围不公开)。':'没加入。打开后好友能看到你的体重变化,你也能看到加入的好友。')+'</p></div><button class="bss-sw" role="switch" aria-checked="'+on+'" data-act="bsToggle" aria-label="体重比赛"><i></i></button></div>'
@@ -1917,7 +1918,8 @@ function bodyBoard(wu,cu){const t=todayStr(),rg=S.bodyRange||"all",cut=rg==="wee
       +'<span class="bs-w num">'+(x.last!=null?cv(x.last)+'<em>'+esc(wu)+'</em>':'–')+'</span>'
       +'<span class="bs-d num '+(dp==null?'':dp<0?'down':dp>0?'up':'')+'">'+(dp==null?'–':dp===0?'持平':(dp<0?'▼':'▲')+cv(Math.abs(dp)))+'</span>'
       +'<span class="bs-p2 num '+(x.pct==null?'':x.pct<0?'down':x.pct>0?'up':'')+'">'+(x.pct==null?'–':(x.pct>0?'+':'')+(Math.round(x.pct*10)/10)+'%')+'</span></button>'}).join("");
-  if(S.bshareOn&&rows.length<2)h+='<div class="bs-wait">等待其他好友加入中…</div>';
+  if(S.bshareOn&&S.bsErr)h+='<div class="bs-wait" style="color:var(--bad)">⚠️ 你的比赛数据没同步到云端,好友看不到你('+esc(S.bsErr)+')。'+(S.bsErr==="permission-denied"?'需要在 Firebase 发布最新的数据库规则。':'请联网后重新打开 App。')+'</div>';
+  if(S.bshareOn&&rows.length<2)h+='<div class="bs-wait">等待其他好友加入中…'+(S.friends&&S.friends.size?'':'(你还没有好友,去「一起练」邀请)')+'</div>';
   h+='</div>';
   h+='<div class="bs-ctl"><div class="vsw th3" role="group" aria-label="曲线">'+[["w","体重"],["pct","变化 %"],["c","腰围"]].map(([v,l])=>'<button data-act="bodyView" data-v="'+v+'" aria-pressed="'+(view===v)+'">'+l+'</button>').join("")+'</div>'
     +'<div class="vsw th3" role="group" aria-label="时间范围">'+[["all","全部"],["month","近一月"],["week","近一周"]].map(([v,l])=>'<button data-act="bodyRange" data-v="'+v+'" aria-pressed="'+(rg===v)+'">'+l+'</button>').join("")+'</div></div>';
