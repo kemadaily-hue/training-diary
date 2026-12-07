@@ -1876,11 +1876,10 @@ function renderBody(){const el=$("v-body"),B=S.body||{},t=todayStr(),{wu,cu}=bod
   const _bs=bsHtml(wu);h=_bs.replace('class="bs-card"','class="bs-card bs-top"')+h;
   h+='<div class="bd-ctl"><div class="vsw th3" role="group" aria-label="时间范围">'+[["all","全部"],["month","近一月"],["week","近一周"]].map(([v,l])=>'<button data-act="bodyRange" data-v="'+v+'" aria-pressed="'+(rg===v)+'">'+l+'</button>').join("")+'</div></div>';
   if(rows.length){const vs=rows.map(r=>r.v),d0=vs[0],d1=vs[vs.length-1],dl=r1(d1-d0);
-    const lines=[{k:key,l:met==="w"?"体重":"腰围",u:U,c:met==="w"?"var(--g-upper)":"var(--g-core)",vals:vs}];
-    const ch=multiChart(rows,lines);
+    const [D0,D1]=bodyDomain(rg,all);const ch=timeChart([{l:met==="w"?"体重":"腰围",c:met==="w"?"var(--g-upper)":"var(--g-core)",pts:rows.map(r=>({date:r.date,v:r.v}))}],D0,D1,U);
     h+='<div class="bd-delta">'+(rows.length>1?(rg==="all"?"从 "+md(rows[0].date)+" 起":rg==="month"?"近一月":"近一周")+' <b class="num '+(dl<0?'down':dl>0?'up':'')+'">'+(dl>0?"+":"")+dl+' '+esc(U)+'</b>':'只有 1 条记录,多记几次就能看到趋势')+'</div>';
     h+='<div class="chart" id="chart">'+ch.svg+'<div class="tip" id="tip" hidden></div></div>';
-    S._bch={ch,rows,lines}}
+    S._bch={ch}}
   else{h+='<div class="empty bd-empty">'+(all.length?'这段时间没有'+(met==="w"?"体重":"腰围")+'记录':'记下第一次体重和腰围,这里就会出现趋势曲线')+'</div>';S._bch=null}
   // 记录表单
   const fd=S.bodyDate||t,cur=B[fd]||{},dr=S.bodyDraft&&S.bodyDraft.date===fd?S.bodyDraft:null;
@@ -1893,8 +1892,8 @@ function renderBody(){const el=$("v-body"),B=S.body||{},t=todayStr(),{wu,cu}=bod
   if(all.length){h+='<div class="bd-list"><div class="bd-lh">全部记录 <small>'+all.length+' 条</small></div>'+all.slice().reverse().map(d=>{const v=B[d];
       return '<div class="bd-li"><button class="bd-ld" data-act="bodyEdit" data-d="'+d+'"><b>'+md(d)+'</b><span>'+(v.w!=null?r1(BCONV(+v.w,v.wu||wu,wu))+' '+wu:'–')+'</span><span>'+(v.waist!=null?r1(BCONV(+v.waist,v.cu||cu,cu))+' '+cu:'–')+'</span></button><button class="bd-del" data-act="bodyDel" data-d="'+d+'" aria-label="删除 '+md(d)+'">删除</button></div>'}).join("")+'</div>'}
   el.innerHTML=h;
-  if(S._bch)bindMulti(S._bch.ch,S._bch.rows,S._bch.lines);
-  if(S._bsch)bindChartEl("bsChart","bsTip",S._bsch.ch,S._bsch.rows,S._bsch.lines);
+  if(S._bch)bindTime("chart","tip",S._bch.ch);
+  if(S._bsch)bindTime("bsChart","bsTip",S._bsch.ch);
   const di=$("bdDate");if(di)di.onchange=()=>{S.bodyDate=di.value||t;S.bodyDraft=null;renderBody()};
   ["bwIn","bcIn"].forEach(id=>{const i=$(id);if(i){i.onfocus=()=>{S.bodyEditing=true};i.onblur=()=>{S.bodyEditing=false;bodyKeep()}}})}
 
@@ -1926,13 +1925,40 @@ function bsHtml(wu){const t=todayStr(),rg=S.bodyRange||"all",cut=rg==="week"?shi
     +'<div class="bs-note">▼▲ 和上一次记录比 · 百分比是'+(rg==="all"?"全部记录":rg==="month"?"近一月":"近一周")+'内的变化,降得越多排越前</div></div>';
   // 比赛曲线:默认看变化%(体重基数不同也公平),也可以看实际体重
   const view=S.bsView||"pct",dates=[...new Set(P.flatMap(x=>x.inR))].sort();
-  if(dates.length&&P.some(x=>x.inR.length)){const rows=dates.map(d=>({date:d}));
-    const lines=P.map(x=>{const f=x.inR.length?x.pts[x.inR[0]]:null;return{k:x.u,l:x.nm,u:view==="pct"?"%":wu,c:x.c,vals:dates.map(d=>x.pts[d]==null?null:view==="pct"?Math.round((x.pts[d]/f-1)*1000)/10:cv(x.pts[d]))}});
-    const ch=multiChart(rows,lines);S._bsch={ch,rows,lines};
+  if(dates.length&&P.some(x=>x.inR.length)){
+    const ser=P.filter(x=>x.inR.length).map(x=>{const f=x.pts[x.inR[0]];return{l:x.nm,c:x.c,pts:x.inR.map(d=>({date:d,v:view==="pct"?Math.round((x.pts[d]/f-1)*1000)/10:cv(x.pts[d])}))}});
+    const [D0,D1]=bodyDomain(rg,[...new Set(P.flatMap(x=>Object.keys(x.pts)))].sort());
+    const ch=timeChart(ser,D0,D1,view==="pct"?"%":wu,view==="pct"?{fmt:v=>(v>0?"+":"")+v}:null);S._bsch={ch};
     h+='<div class="bs-ctl"><div class="vsw" role="group" aria-label="比赛曲线"><button data-act="bsView" data-v="pct" aria-pressed="'+(view==="pct")+'">变化 %</button><button data-act="bsView" data-v="w" aria-pressed="'+(view==="w")+'">体重</button></div></div>'
       +'<div class="chart" id="bsChart">'+ch.svg+'<div class="tip" id="bsTip" hidden></div></div><div class="bs-lg">'+P.map(x=>'<span><i style="background:'+x.c+'"></i>'+esc(x.nm)+'</span>').join("")+'</div>'}
   else S._bsch=null;
   return h+'</div>'}
+
+/* 体重用的时间轴曲线:横轴按真实日期等距,往前看这段时间、往后多留两周,今天画一条竖线 */
+function bodyDomain(rg,allDates){const t=todayStr();let d0=rg==="week"?shift(t,-6):rg==="month"?shift(t,-29):(allDates.length?allDates[0]:shift(t,-27));
+  if(rg==="all"&&gap(d0,t)<27)d0=shift(t,-27);return [d0,shift(t,rg==="week"?7:14)]}
+function timeChart(series,d0,d1,unit,opt){opt=opt||{};const W=340,H=200,L=34,R=12,T=14,B=26,t0=ts(d0),t1=ts(d1),span=Math.max(1,t1-t0);
+  const X=d=>L+(ts(d)-t0)/span*(W-L-R);const all=[].concat(...series.map(x=>x.pts.map(p=>p.v)));
+  let lo=Math.min(...all),hi=Math.max(...all);if(!all.length){lo=0;hi=1}const pd=(hi-lo)*.15||Math.max(1,Math.abs(hi)*.01);lo-=pd;hi+=pd;
+  const Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);let g="";
+  for(let k=0;k<=3;k++){const v=hi-k*(hi-lo)/3,y=Y(v);g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(L-4)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="var(--muted)">'+(Math.round(v*10)/10)+'</text>'}
+  const days=Math.round(span/864e5),step=days<=16?2:days<=45?7:days<=120?14:30;
+  for(let d=d0;d<=d1;d=shift(d,step)){const x=X(d);g+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+(H-B)+'" y2="'+(H-B+3)+'" stroke="var(--muted)"/><text x="'+x.toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9" fill="var(--muted)">'+md(d)+'</text>'}
+  const t=todayStr(),xt=X(t);g+='<rect x="'+xt.toFixed(1)+'" y="'+T+'" width="'+(W-R-xt).toFixed(1)+'" height="'+(H-T-B)+'" fill="var(--sunken)" opacity=".5"/><line x1="'+xt.toFixed(1)+'" x2="'+xt.toFixed(1)+'" y1="'+(T-4)+'" y2="'+(H-B)+'" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="3 3"/><text x="'+xt.toFixed(1)+'" y="'+(T-5)+'" text-anchor="middle" font-size="9" font-weight="700" fill="var(--accent)">今天</text>';
+  const boxes=[],hit=(x,y,w)=>boxes.some(b=>Math.abs(b.x-x)<(b.w+w)/2+2&&Math.abs(b.y-y)<11);
+  series.forEach(sr=>{const ps=sr.pts.filter(p=>p.date>=d0&&p.date<=d1);if(!ps.length)return;let d="";ps.forEach(p=>{d+=(d?"L":"M")+X(p.date).toFixed(1)+" "+Y(p.v).toFixed(1)});
+    g+='<path d="'+d+'" fill="none" stroke="'+sr.c+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+    ps.forEach(p=>{g+='<circle cx="'+X(p.date).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="3" fill="'+sr.c+'" stroke="var(--surface)" stroke-width="1.5"/>'});
+    [ps[0],ps[ps.length-1]].forEach((p,i)=>{if(i===1&&ps.length===1)return;const tx=(opt.fmt||String)(p.v),w=String(tx).length*5.6+4,px=X(p.date),py=Y(p.v);let x=Math.max(L+w/2,Math.min(W-R-w/2,px)),y=py-8;if(y<T+2||hit(x,y,w))y=py+15;if(hit(x,y,w))return;boxes.push({x,y,w});
+      g+='<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+sr.c+'" stroke="var(--surface)" stroke-width="3" paint-order="stroke">'+tx+'</text>'})});
+  g+='<line class="hlx" x1="0" x2="0" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>';
+  return {svg:'<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="趋势图">'+g+'</svg>',X,W,series,unit,fmt:opt.fmt||String}}
+function bindTime(boxId,tipId,ch){const box=$(boxId);if(!box)return;const svg=box.querySelector("svg"),tip=$(tipId),hl=svg.querySelector(".hlx");
+  const ds=[...new Set([].concat(...ch.series.map(s=>s.pts.map(p=>p.date))))].sort();if(!ds.length)return;
+  const show=ev=>{const r=svg.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*ch.W;let bd=ds[0];ds.forEach(d=>{if(Math.abs(ch.X(d)-x)<Math.abs(ch.X(bd)-x))bd=d});const xx=ch.X(bd);
+    hl.setAttribute("x1",xx);hl.setAttribute("x2",xx);hl.setAttribute("visibility","visible");
+    tip.hidden=false;tip.innerHTML='<b>'+md(bd)+'</b>'+ch.series.map(s=>{const p=s.pts.find(q=>q.date===bd);return p?'<span class="tl"><i style="background:'+s.c+'"></i>'+esc(s.l)+' '+ch.fmt(p.v)+(ch.unit?' '+esc(ch.unit):'')+'</span>':''}).join("");tip.style.left=Math.min(75,Math.max(25,xx/ch.W*100))+"%"};
+  svg.addEventListener("pointermove",show);svg.addEventListener("pointerdown",show);svg.addEventListener("pointerleave",()=>{tip.hidden=true;hl.setAttribute("visibility","hidden")})}
 async function bodySave(){const t=todayStr(),d=($("bdDate")||{}).value||S.bodyDate||t,{wu,cu}=bodyUnits(),msg=x=>{const m=$("bdMsg");if(m)m.textContent=x};
   const wv=parseFloat((($("bwIn")||{}).value||"").replace(",",".")),cv=parseFloat((($("bcIn")||{}).value||"").replace(",","."));
   const hasW=isFinite(wv)&&wv>0,hasC=isFinite(cv)&&cv>0;if(!hasW&&!hasC){msg("填一下体重或腰围再保存。");return}
