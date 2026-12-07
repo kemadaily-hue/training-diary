@@ -62,12 +62,30 @@ var user={
     return fs.doc("profiles/"+id).get().then(function(s){var n=s.exists&&s.data().name||"";if(n)names[id]=n;return[id,n]},function(){return[id,""]})}))
     .then(function(a){var o={};a.forEach(function(x){o[x[0]]={name:x[1]}});return o})}};
 
-var downloads={save:function(o){try{var b=o.data instanceof Blob?o.data:new Blob([o.data],{type:/\.json$/i.test(o.filename)?"application/json":/\.csv$/i.test(o.filename)?"text/csv":"application/octet-stream"});
+/* 导出文件:数据准备好后弹一个小窗,让用户亲手点「保存」或「分享」。
+   手机浏览器要求下载/分享必须由用户的点击直接触发,读完云端数据再自动触发会被拦下,所以多点一下最稳。 */
+function dlErr(c){var x=new Error(c);x.code=c;return x}
+var downloads={save:function(o){return new Promise(function(res,rej){try{
+  var b=o.data instanceof Blob?o.data:new Blob([o.data],{type:/\.json$/i.test(o.filename)?"application/json":/\.csv$/i.test(o.filename)?"text/csv;charset=utf-8":"application/octet-stream"});
   var f=null;try{f=new File([b],o.filename,{type:b.type})}catch(e){}
-  if(f&&navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){
-    return navigator.share({files:[f],title:o.filename}).then(function(){return{status:"saved"}},function(e){var x=new Error("declined");x.code=e&&e.name==="AbortError"?"declined":"unavailable";throw x})}
-  var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000);return Promise.resolve({status:"saved"})}
-  catch(e){var x=new Error("failed");x.code="unavailable";return Promise.reject(x)}}};
+  var canShare=!!(f&&navigator.canShare&&(function(){try{return navigator.canShare({files:[f]})}catch(e){return false}})());
+  var kb=b.size<1024?b.size+" B":b.size<1048576?(b.size/1024).toFixed(1)+" KB":(b.size/1048576).toFixed(1)+" MB";
+  var old=document.getElementById("dlSheet");if(old)old.remove();
+  var m=document.createElement("div");m.id="dlSheet";
+  m.innerHTML='<div class="dl-card" role="dialog" aria-modal="true"><div class="dl-t">文件准备好了</div><div class="dl-f"></div><div class="dl-s">'+kb+'</div>'
+    +'<button type="button" class="dl-b dl-save">⬇ 保存到手机</button>'+(canShare?'<button type="button" class="dl-b dl-share">分享 / 存到网盘…</button>':'')
+    +'<button type="button" class="dl-x">取消</button><div class="dl-msg"></div></div>';
+  m.querySelector(".dl-f").textContent=o.filename;document.body.appendChild(m);
+  var done=false;function close(){if(m.parentNode)m.remove()}
+  m.querySelector(".dl-save").onclick=function(){try{var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=o.filename;a.rel="noopener";document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(u);a.remove()},60000);done=true;
+      m.querySelector(".dl-msg").textContent="已开始下载,可以在手机的「下载」文件夹里找到。";setTimeout(function(){close();res({status:"saved"})},1400)}
+    catch(e){m.querySelector(".dl-msg").textContent="这台设备不能直接下载,试试「分享」。"}};
+  var sh=m.querySelector(".dl-share");if(sh)sh.onclick=function(){navigator.share({files:[f],title:o.filename}).then(function(){done=true;close();res({status:"saved"})},function(e){if(e&&e.name==="AbortError")return;m.querySelector(".dl-msg").textContent="分享没成功,试试「保存到手机」。"})};
+  m.querySelector(".dl-x").onclick=function(){close();if(!done)rej(dlErr("declined"))};
+  m.addEventListener("click",function(e){if(e.target===m){close();if(!done)rej(dlErr("declined"))}});
+}catch(e){rej(dlErr("unavailable"))}})}};
+(function(){var st=document.createElement("style");st.textContent='#dlSheet{position:fixed;inset:0;z-index:9500;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);padding:16px}.dl-card{width:100%;max-width:420px;background:var(--surface,#fff);color:var(--ink,#14181D);border:1px solid var(--line,#D9DEE3);border-radius:20px;padding:20px 18px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 20px 60px rgba(0,0,0,.3)}.dl-t{font-weight:800;font-size:18px}.dl-f{margin-top:6px;font-size:14px;word-break:break-all}.dl-s{font-size:12px;color:var(--muted,#5C6672);margin:2px 0 14px}.dl-b{display:block;width:100%;padding:14px;margin-top:8px;border-radius:14px;border:1px solid var(--line,#D9DEE3);background:var(--bg,#F1F3F5);color:var(--ink,#14181D);font:700 16px system-ui,sans-serif}.dl-save{background:var(--accent,#1F4FD8);border-color:transparent;color:#fff}.dl-x{display:block;width:100%;margin-top:10px;padding:10px;background:none;border:0;color:var(--muted,#5C6672);font-size:15px}.dl-msg{margin-top:8px;font-size:13px;color:var(--muted,#5C6672);text-align:center;min-height:1em}';(document.head||document.documentElement).appendChild(st)})();
 
 window.FB={ok:FBOK,user:function(){return cur},
   logout:function(){try{localStorage.removeItem("tl_lastuid")}catch(e){}auth.signOut().then(function(){location.reload()})}};

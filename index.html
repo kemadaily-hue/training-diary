@@ -2345,10 +2345,10 @@ async function exportJson(){const m=$("bkMsg"),say=t=>{if(m)m.textContent=t};
   say("正在打包…");const out={app:"训练日记",v:1,at:new Date().toISOString(),docs:{},days:{}};
   try{for(const k of BK_DOCS){const sn=await S.db.doc(S.base+"/"+k).get();if(sn.exists)out.docs[k]=sn.data()}
     const q=await S.db.collection(S.base+"/train/days").limit(5000).get();q.docs.forEach(d=>{out.days[d.id]=d.data()})}
-  catch(e){say("读取失败,请稍后再试。");return}
+  catch(e){console.error("export read",e);if(Object.keys(S.days||{}).length){out.days=JSON.parse(JSON.stringify(S.days));if(!out.docs.catalog&&S.catalog)out.docs.catalog={list:S.catalog};if(!out.docs.rules&&S.rules)out.docs.rules=S.rules}else{say("读取失败,请稍后再试。");return}}
   let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){}
   if(!dl){say("这个环境里不能下载文件。");return}
-  try{await dl.save({filename:"训练日记备份_"+todayStr()+".json",data:JSON.stringify(out)});say("已导出 "+Object.keys(out.days).length+" 天的记录。")}
+  try{await dl.save({filename:"training-diary-backup_"+todayStr()+".json",data:JSON.stringify(out)});say("已导出 "+Object.keys(out.days).length+" 天的记录。")}
   catch(e){const c=e&&e.code;say(c==="declined"?"已取消导出。":c==="rate_limited"?"请稍等一下再试。":"导出失败,请稍后再试。")}}
 
 function importJson(){const m=$("bkMsg"),say=t=>{if(m)m.textContent=t};
@@ -2369,7 +2369,7 @@ async function exportCsv(){const m=$("expMsg"),say=t=>{if(m)m.textContent=t};con
   if(rows.length<2){say("还没有训练记录可以导出。");return}
   let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){}
   if(!dl){say("这个环境里不能下载文件。");return}
-  try{await dl.save({filename:"训练记录_"+todayStr()+".csv",data:toCsv(rows)});say("已导出 "+(rows.length-1)+" 行。")}
+  try{await dl.save({filename:"training-log_"+todayStr()+".csv",data:toCsv(rows)});say("已导出 "+(rows.length-1)+" 行。")}
   catch(e){const c=e&&e.code;say(c==="declined"?"已取消导出。":c==="rate_limited"?"请稍等一下再试。":"导出失败,请稍后再试。")}}
 function restDays(p){const r=(S.rules||{})[p];return Number.isInteger(r)?r:(((HG.find(g=>g.k===p)||{}).bases||[]).every(b=>b==="有氧"||b==="拉伸")?1:RULE_DEF)}
 function ruleCur(p){const d=S.rulesDraft;return d&&Number.isInteger(d[p])?d[p]:restDays(p)}
