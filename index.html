@@ -4,7 +4,7 @@
 <style>#cheerQuick{display:none!important}</style><style>.inv{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-align:left}.inv-t{font-weight:700;font-size:15px;color:var(--ink)}.inv-p{margin:6px 0 10px;font-size:13px;color:var(--muted);line-height:1.5}.inv-code{font-size:13px;color:var(--muted);margin-bottom:10px}.inv-code b{font:700 20px var(--num);letter-spacing:3px;color:var(--ink);margin-left:6px}.inv-btns{display:flex;gap:8px;flex-wrap:wrap}.inv-btns button{flex:1;min-width:120px}.inv-add{display:flex;gap:8px;margin-top:12px}.inv-add input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 15px var(--body);text-transform:uppercase;letter-spacing:2px}.cl-inv{display:block;width:100%;margin:12px 0 4px;padding:12px;border:1px dashed var(--line);border-radius:14px;background:transparent;color:var(--accent);font-weight:700}.tl-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9000;max-width:86vw;padding:12px 16px;border-radius:14px;background:#14181D;color:#fff;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:opacity .5s}.tl-toast.out{opacity:0}</style><style>.top-row{min-height:40px}
 #datePick{position:relative;cursor:pointer;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23454D57' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 10h18'/%3E%3C/svg%3E") center/18px 18px no-repeat!important}
 #datePick::-webkit-calendar-picker-indicator{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;opacity:0!important;cursor:pointer}
-#datePick::-webkit-datetime-edit{opacity:0}</style><style>body.kb .tabs{display:none}body.kb .ch-compose{bottom:0;padding-bottom:8px}body.kb #v-cheer #cheerList{padding-bottom:84px}</style><style>.mod.inj{background:rgba(255,255,255,.45);border-style:dashed;border-color:color-mix(in oklab,var(--bad) 45%,var(--line))}.mod.inj .pn,.mod.inj .ct{color:var(--muted)}.mod.inj .wn{color:var(--bad)}.st-inj h2{color:var(--bad)}.lp-inj{display:block;width:100%;margin-top:12px}</style><style>.hist-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}.hist-row{text-align:left;font-size:14px}</style></head><body>
+#datePick::-webkit-datetime-edit{opacity:0}</style><style>body.kb .tabs{display:none}body.kb .ch-compose{bottom:0;padding-bottom:8px}body.kb #v-cheer #cheerList{padding-bottom:84px}</style><style>.mod.inj{background:rgba(255,255,255,.45);border-style:dashed;border-color:color-mix(in oklab,var(--bad) 45%,var(--line))}.mod.inj .pn,.mod.inj .ct{color:var(--muted)}.mod.inj .wn{color:var(--bad)}.st-inj h2{color:var(--bad)}.lp-inj{display:block;width:100%;margin-top:12px}</style><style>.hist-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}.hist-row{text-align:left;font-size:14px}</style><style>.prog-seg{margin:0 0 12px}.prog-seg .vsw{margin-top:0}.bd-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bd-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);text-align:left}.bd-card.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.bd-card small{color:var(--muted);font-weight:600}.bd-card b{font-size:28px;line-height:1.1}.bd-card b em{font-style:normal;font-size:13px;color:var(--muted);margin-left:4px}.bd-card span{font-size:12px;color:var(--muted)}.bd-ctl{margin:12px 0 4px}.bd-delta{font-size:13px;color:var(--muted);margin:6px 0}.bd-delta b.down{color:var(--good)}.bd-delta b.up{color:var(--bad)}.bd-empty{margin:16px 0}.bd-form{margin-top:16px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}.bd-fh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.bd-fh input{padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}.bd-row{display:flex;align-items:center;gap:10px;margin-top:10px}.bd-row>span:first-child{width:36px;font-weight:700;flex:none}.bd-row input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:700 18px var(--num)}.bd-u{margin-top:0!important;flex:none}.bd-u button{padding:6px 10px}.bd-save{display:block;width:100%;margin-top:14px}.bd-list{margin-top:16px}.bd-lh{font-weight:700;margin-bottom:6px}.bd-lh small{color:var(--muted);font-weight:500;margin-left:4px}.bd-li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}.bd-ld{flex:1;display:grid;grid-template-columns:72px 1fr 1fr;gap:6px;padding:11px 2px;text-align:left;background:none;border:0;color:var(--ink);font:inherit}.bd-ld span{font-family:var(--num)}.bd-del{background:none;border:0;color:var(--muted);font-size:13px;padding:8px}</style></head><body>
 
 
 <title>🏋️训练日记</title>
@@ -1091,6 +1091,7 @@ details.menu-item[open] > summary .chev{transform:rotate(-135deg)}
   </section>
 
   <section id="v-prog" hidden></section>
+  <section id="v-body" hidden></section>
   <section id="v-hist" hidden></section>
   <section id="v-musc" hidden></section>
   <section id="v-set" hidden></section>
@@ -1115,7 +1116,7 @@ details.menu-item[open] > summary .chev{transform:rotate(-135deg)}
   <button role="tab" data-tab="train" aria-selected="true">训练</button>
   <button role="tab" data-tab="cheer" aria-selected="false">一起练</button>
   <button role="tab" data-tab="prog" aria-selected="false">进步</button>
-  <button role="tab" data-tab="hist" aria-selected="false">历史</button>
+  <button role="tab" data-tab="body" aria-selected="false">体重</button>
   <button role="tab" data-tab="set" aria-selected="false">设置</button>
 </div></nav>
 
@@ -1368,6 +1369,8 @@ async function boot(){ if(sbOn()){S.sandbox=true;S.skin="default";applySkin();S.
     else if(!(v&&v.skin)){ /* 云端没存过主题:同一账号沿用本机的;新账号一律用默认主题 */
       if(S.prevUid===uid&&S.skin&&S.skin!=="default")db.doc(S.base+"/ui").set({skin:S.skin}).catch(()=>{});
       else if(S.skin&&S.skin!=="default"){S.skin="default";applySkin();try{localStorage.setItem("tl_skin","default")}catch(e){}render()}}},()=>{});
+  S.body=lsGet("tl_body_"+uid)||{};
+  db.collection(S.base+"/body/log").limit(5000).onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{const v=d.data();if(v&&v.date)m[v.date]=v});S.body=m;lsSet("tl_body_"+uid,m);if(S.tab==="body"&&!S.bodyEditing)renderBody()},()=>{});
   S.inj=lsGet("tl_inj_"+uid)||{};
   db.doc(S.base+"/injury").onSnapshot(d=>{if(S.injT&&Date.now()-S.injT<8000)return;S.inj=(d.exists&&(d.data()||{}).g)||{};lsSet("tl_inj_"+uid,S.inj);render()},()=>{});
   S.plan=lsGet("tl_plan_"+uid)||{};
@@ -1390,11 +1393,12 @@ async function boot(){ if(sbOn()){S.sandbox=true;S.skin="default";applySkin();S.
 /* ---------- 渲染 ---------- */
 function render(){
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===S.tab));
-  $("v-train").hidden=S.tab!=="train";$("v-prog").hidden=S.tab!=="prog";$("v-hist").hidden=S.tab!=="hist";$("v-musc").hidden=S.tab!=="musc";$("v-set").hidden=S.tab!=="set";$("v-cheer").hidden=S.tab!=="cheer";
+  if(S.tab==="hist"){S.tab="prog";S.progSub="hist"}const _ph=S.tab==="prog"&&S.progSub==="hist";
+  $("v-train").hidden=S.tab!=="train";$("v-prog").hidden=S.tab!=="prog"||_ph;$("v-hist").hidden=!_ph;$("v-body").hidden=S.tab!=="body";$("v-musc").hidden=S.tab!=="musc";$("v-set").hidden=S.tab!=="set";$("v-cheer").hidden=S.tab!=="cheer";
   $("datebar").hidden=S.tab!=="train";
   if(S.tab!=="train")$("backBtn").hidden=!(S.tab==="cheer"&&S.chatWith);if(!(S.tab==="cheer"&&S.chatWith))$("chatPin").hidden=true;$("chatNewBtn").hidden=!(S.tab==="cheer"&&!S.chatWith&&S.chatReady);
-  const _d=toDate(S.date);$("pageTitle").textContent=S.tab==="train"?(S.date===todayStr()?"今日训练":"补记训练")+"("+(_d.getMonth()+1)+"月"+_d.getDate()+"日)":S.tab==="prog"?"训练进步":S.tab==="musc"?"肌肉图":S.tab==="set"?"设置":S.tab==="cheer"?(S.chatWith?convName(S.chatWith):"一起练"):"训练历史";{const gb=$("gRenBtn");if(gb)gb.hidden=!(S.tab==="cheer"&&S.chatWith&&isG(S.chatWith))}
-  if(S.tab==="train")renderTrain();else if(S.tab==="prog")renderProg();else if(S.tab==="musc")renderMusc();else if(S.tab==="set")renderSet();else if(S.tab==="cheer"){renderCheer();markSeen()}else renderHist();
+  const _d=toDate(S.date);$("pageTitle").textContent=S.tab==="train"?(S.date===todayStr()?"今日训练":"补记训练")+"("+(_d.getMonth()+1)+"月"+_d.getDate()+"日)":S.tab==="prog"?(_ph?"训练历史":"训练进步"):S.tab==="body"?"体重":S.tab==="musc"?"肌肉图":S.tab==="set"?"设置":S.tab==="cheer"?(S.chatWith?convName(S.chatWith):"一起练"):"训练历史";{const gb=$("gRenBtn");if(gb)gb.hidden=!(S.tab==="cheer"&&S.chatWith&&isG(S.chatWith))}
+  if(S.tab==="train")renderTrain();else if(S.tab==="prog"){if(_ph)renderHist();else renderProg();if(!S.progEx&&!S.progPart){const pv=$(_ph?"v-hist":"v-prog");pv.insertAdjacentHTML("afterbegin",'<div class="prog-seg"><div class="vsw" role="group" aria-label="进步或历史"><button data-act="progSub" data-v="prog" aria-pressed="'+!_ph+'">进步</button><button data-act="progSub" data-v="hist" aria-pressed="'+_ph+'">历史</button></div></div>')}}else if(S.tab==="body")renderBody();else if(S.tab==="musc")renderMusc();else if(S.tab==="set")renderSet();else if(S.tab==="cheer"){renderCheer();markSeen()}else renderHist();
   syncHist();updDot();
   {const sl=$("slogan");const L=["再来一组!","今天的汗水,明天的力量","NO PAIN, NO GAIN","比昨天更强一点","重量不会骗人","LIGHT WEIGHT, BABY!","坚持就是超能力","每一组都算数"];
    const k=S.date.split("-").reduce((a,x)=>a+ +x,0);sl.textContent=L[k%L.length];sl.hidden=!(S.skin==="power"&&S.tab==="train"&&!S.part)}
@@ -1849,6 +1853,53 @@ function histCmp(ex,e,d){const vv=e.variant||"",prev=sessions(ex.id).filter(s=>s
   if(!(pv>0))return{wUp,cls:"same",txt:"–"};
   const pct=Math.round((v-pv)/pv*100),tip="上次 "+md(prev.date)+":"+nf(Math.round(pv))+" → "+nf(Math.round(v));
   if(pct>0)return{wUp,cls:"up",txt:"+"+pct+"%",tip};if(pct<0)return{wUp,cls:"down",txt:pct+"%",tip};return{wUp,cls:"same",txt:"持平",tip}}
+
+/* ---------- 体重 / 腰围 ---------- */
+S.body={};
+const BCONV=(v,from,to)=>v==null||from===to?v:to==="公斤"?v*LB2KG:to==="磅"?v/LB2KG:to==="厘米"?v*2.54:v/2.54;
+const r1=v=>v==null?null:Math.round(v*10)/10;
+function bodyUnits(){const B=S.body||{},ds=Object.keys(B).sort(),last=ds.length?B[ds[ds.length-1]]:{};return{wu:S.bodyWU||last.wu||"磅",cu:S.bodyCU||last.cu||"英寸"}}
+function bodyKeep(){const w=$("bwIn"),c=$("bcIn");if(w||c)S.bodyDraft={date:S.bodyDate,w:w?w.value:"",c:c?c.value:""}}
+function renderBody(){const el=$("v-body"),B=S.body||{},t=todayStr(),{wu,cu}=bodyUnits(),met=S.bodyMet||"w",rg=S.bodyRange||"all";
+  const all=Object.keys(B).sort(),key=met==="w"?"w":"waist",uKey=met==="w"?"wu":"cu",U=met==="w"?wu:cu;
+  const cut=rg==="week"?shift(t,-6):rg==="month"?shift(t,-29):"";
+  const rows=all.filter(d=>d>=cut&&B[d][key]!=null).map(d=>({date:d,v:r1(BCONV(+B[d][key],B[d][uKey]||U,U))}));
+  const latest=k=>{for(let i=all.length-1;i>=0;i--)if(B[all[i]][k]!=null)return B[all[i]];return null};
+  const lw=latest("w"),lc=latest("waist");
+  let h='<div class="bd-sum"><button class="bd-card'+(met==="w"?' on':'')+'" data-act="bodyMet" data-v="w"><small>体重</small><b class="num">'+(lw?r1(BCONV(+lw.w,lw.wu||wu,wu)):"–")+'<em>'+wu+'</em></b><span>'+(lw?md(lw.date):"还没记录")+'</span></button>'
+    +'<button class="bd-card'+(met==="c"?' on':'')+'" data-act="bodyMet" data-v="c"><small>腰围</small><b class="num">'+(lc?r1(BCONV(+lc.waist,lc.cu||cu,cu)):"–")+'<em>'+cu+'</em></b><span>'+(lc?md(lc.date):"还没记录")+'</span></button></div>';
+  h+='<div class="bd-ctl"><div class="vsw th3" role="group" aria-label="时间范围">'+[["all","全部"],["month","近一月"],["week","近一周"]].map(([v,l])=>'<button data-act="bodyRange" data-v="'+v+'" aria-pressed="'+(rg===v)+'">'+l+'</button>').join("")+'</div></div>';
+  if(rows.length){const vs=rows.map(r=>r.v),d0=vs[0],d1=vs[vs.length-1],dl=r1(d1-d0);
+    const lines=[{k:key,l:met==="w"?"体重":"腰围",u:U,c:met==="w"?"var(--g-upper)":"var(--g-core)",vals:vs}];
+    const ch=multiChart(rows,lines);
+    h+='<div class="bd-delta">'+(rows.length>1?(rg==="all"?"从 "+md(rows[0].date)+" 起":rg==="month"?"近一月":"近一周")+' <b class="num '+(dl<0?'down':dl>0?'up':'')+'">'+(dl>0?"+":"")+dl+' '+esc(U)+'</b>':'只有 1 条记录,多记几次就能看到趋势')+'</div>';
+    h+='<div class="chart" id="chart">'+ch.svg+'<div class="tip" id="tip" hidden></div></div>';
+    S._bch={ch,rows,lines}}
+  else{h+='<div class="empty bd-empty">'+(all.length?'这段时间没有'+(met==="w"?"体重":"腰围")+'记录':'记下第一次体重和腰围,这里就会出现趋势曲线')+'</div>';S._bch=null}
+  // 记录表单
+  const fd=S.bodyDate||t,cur=B[fd]||{},dr=S.bodyDraft&&S.bodyDraft.date===fd?S.bodyDraft:null;
+  const wv=dr?dr.w:(cur.w!=null?r1(BCONV(+cur.w,cur.wu||wu,wu)):""),cv=dr?dr.c:(cur.waist!=null?r1(BCONV(+cur.waist,cur.cu||cu,cu)):"");
+  h+='<div class="bd-form" id="bodyForm"><div class="bd-fh"><b>'+(B[fd]?"修改记录":"记一笔")+'</b><input type="date" id="bdDate" value="'+fd+'" max="'+t+'"></div>'
+    +'<label class="bd-row"><span>体重</span><input id="bwIn" type="number" inputmode="decimal" step="0.1" min="0" placeholder="例如 165.4" value="'+esc(String(wv))+'"><span class="vsw bd-u">'+["磅","公斤"].map(u=>'<button type="button" data-act="bodyWU" data-v="'+u+'" aria-pressed="'+(wu===u)+'">'+u+'</button>').join("")+'</span></label>'
+    +'<label class="bd-row"><span>腰围</span><input id="bcIn" type="number" inputmode="decimal" step="0.1" min="0" placeholder="例如 32.5" value="'+esc(String(cv))+'"><span class="vsw bd-u">'+["英寸","厘米"].map(u=>'<button type="button" data-act="bodyCU" data-v="'+u+'" aria-pressed="'+(cu===u)+'">'+u+'</button>').join("")+'</span></label>'
+    +'<button class="primary bd-save" data-act="bodySave">保存</button><div class="sync" id="bdMsg" style="white-space:normal;text-align:center;margin-top:6px"></div></div>';
+  // 记录列表
+  if(all.length){h+='<div class="bd-list"><div class="bd-lh">全部记录 <small>'+all.length+' 条</small></div>'+all.slice().reverse().map(d=>{const v=B[d];
+      return '<div class="bd-li"><button class="bd-ld" data-act="bodyEdit" data-d="'+d+'"><b>'+md(d)+'</b><span>'+(v.w!=null?r1(BCONV(+v.w,v.wu||wu,wu))+' '+wu:'–')+'</span><span>'+(v.waist!=null?r1(BCONV(+v.waist,v.cu||cu,cu))+' '+cu:'–')+'</span></button><button class="bd-del" data-act="bodyDel" data-d="'+d+'" aria-label="删除 '+md(d)+'">删除</button></div>'}).join("")+'</div>'}
+  el.innerHTML=h;
+  if(S._bch)bindMulti(S._bch.ch,S._bch.rows,S._bch.lines);
+  const di=$("bdDate");if(di)di.onchange=()=>{S.bodyDate=di.value||t;S.bodyDraft=null;renderBody()};
+  ["bwIn","bcIn"].forEach(id=>{const i=$(id);if(i){i.onfocus=()=>{S.bodyEditing=true};i.onblur=()=>{S.bodyEditing=false;bodyKeep()}}})}
+async function bodySave(){const t=todayStr(),d=($("bdDate")||{}).value||S.bodyDate||t,{wu,cu}=bodyUnits(),msg=x=>{const m=$("bdMsg");if(m)m.textContent=x};
+  const wv=parseFloat((($("bwIn")||{}).value||"").replace(",",".")),cv=parseFloat((($("bcIn")||{}).value||"").replace(",","."));
+  const hasW=isFinite(wv)&&wv>0,hasC=isFinite(cv)&&cv>0;if(!hasW&&!hasC){msg("填一下体重或腰围再保存。");return}
+  if(d>t){msg("不能记未来的日期。");return}
+  const doc={date:d,t:Date.now()};if(hasW){doc.w=r1(wv);doc.wu=wu}if(hasC){doc.waist=r1(cv);doc.cu=cu}
+  S.body=Object.assign({},S.body,{[d]:doc});S.bodyDraft=null;S.bodyEditing=false;if(S.uid)lsSet("tl_body_"+S.uid,S.body);renderBody();
+  const ok=$("bdMsg");if(ok)ok.textContent="已保存 ✓";
+  if(S.db&&S.base){try{await S.db.collection(S.base+"/body/log").doc(d).set(doc)}catch(e){const m=$("bdMsg");if(m)m.textContent="没保存到云端,请检查网络后再点一次保存。"}}}
+async function bodyDel(d){if(!d||!confirm("删除 "+md(d)+" 的体重/腰围记录?"))return;const m=Object.assign({},S.body);delete m[d];S.body=m;if(S.uid)lsSet("tl_body_"+S.uid,m);renderBody();
+  if(S.db&&S.base){try{await S.db.collection(S.base+"/body/log").doc(d).delete()}catch(e){}}}
 function renderHist(){const el=$("v-hist"),dates=allDates().slice().reverse(),cat=catalog();
   if(!dates.length){el.innerHTML='<div class="empty">'+(S.loaded||!S.db?"还没有训练记录。":"正在读取记录…")+'</div>';return}
   el.innerHTML=dates.map((d,di)=>{const dy=day(d),ents=dy.entries||{},dt=toDate(d);let body="";
@@ -2344,7 +2395,8 @@ async function exportJson(){const m=$("bkMsg"),say=t=>{if(m)m.textContent=t};
   if(!S.db||!S.base){say("现在没连上云端,请联网后再试。");return}
   say("正在打包…");const out={app:"训练日记",v:1,at:new Date().toISOString(),docs:{},days:{}};
   try{for(const k of BK_DOCS){const sn=await S.db.doc(S.base+"/"+k).get();if(sn.exists)out.docs[k]=sn.data()}
-    const q=await S.db.collection(S.base+"/train/days").limit(5000).get();q.docs.forEach(d=>{out.days[d.id]=d.data()})}
+    const q=await S.db.collection(S.base+"/train/days").limit(5000).get();q.docs.forEach(d=>{out.days[d.id]=d.data()});
+    try{const qb=await S.db.collection(S.base+"/body/log").limit(5000).get();if(qb.docs.length){out.body={};qb.docs.forEach(d=>{out.body[d.id]=d.data()})}}catch(e){}}
   catch(e){console.error("export read",e);if(Object.keys(S.days||{}).length){out.days=JSON.parse(JSON.stringify(S.days));if(!out.docs.catalog&&S.catalog)out.docs.catalog={list:S.catalog};if(!out.docs.rules&&S.rules)out.docs.rules=S.rules}else{say("读取失败,请稍后再试。");return}}
   let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){}
   if(!dl){say("这个环境里不能下载文件。");return}
@@ -2361,6 +2413,7 @@ function importJson(){const m=$("bkMsg"),say=t=>{if(m)m.textContent=t};
     if(!confirm("导入 "+n+" 天的训练记录和动作设置?同一天已有的记录会被备份里的覆盖。"))return;
     say("正在导入…");
     try{for(const k of BK_DOCS){if(v.docs&&v.docs[k])await S.db.doc(S.base+"/"+k).set(v.docs[k])}
+      if(v.body)for(const d of Object.keys(v.body)){try{await S.db.collection(S.base+"/body/log").doc(d).set(v.body[d])}catch(e){}}
       let i=0;for(const d of Object.keys(v.days)){await S.db.collection(S.base+"/train/days").doc(d).set(v.days[d]);i++;if(i%5===0)say("正在导入… "+i+" / "+n)}
       say("导入完成,共 "+n+" 天。");setTimeout(()=>location.reload(),900)}
     catch(e){console.error("import",e);say("导入中断了,请再试一次(已导入的不会重复)。"+(e&&(e.code||e.message)?" ["+(e.code||"")+" "+String(e.message||"").slice(0,160)+"]":""))}};
@@ -2852,7 +2905,7 @@ document.addEventListener("click",ev=>{
   else if(a==="cheerDel"){if(b.dataset.sure){S.db&&S.db.doc("dm/"+S.uid+"/m/"+b.dataset.id).delete().catch(()=>{})}else{b.dataset.sure="1";b.textContent="确认删除"}}
   else if(a==="exMu"){const ex=S.draft&&exById(S.draft.exId);if(!ex)return;$("mmTitle").textContent=ex.name;$("mmBody").innerHTML=exDemoHtml(ex)+'<div class="demo-h" style="margin-top:14px">训练到的肌肉</div>'+exMuscHtml(ex);$("mm").hidden=false;$("mmBody").parentNode.scrollTop=0;demoRun(ex)}
   else if(a==="obOpen"){obOpen()}
-  else if(a==="exportCsv"){exportCsv()}else if(a==="exportJson"){exportJson()}else if(a==="histOpen"){histOpen()}else if(a==="histRestore"){histRestore(b.dataset.id)}else if(a==="importJson"){importJson()}else if(a==="fbLogout"){if(confirm("确定退出登录吗?"))window.FB&&FB.logout()}
+  else if(a==="exportCsv"){exportCsv()}else if(a==="exportJson"){exportJson()}else if(a==="progSub"){S.progSub=b.dataset.v;S.progEx=null;S.progPart=null;render();scrollTo(0,0)}else if(a==="bodyMet"){S.bodyMet=b.dataset.v;renderBody()}else if(a==="bodyRange"){S.bodyRange=b.dataset.v;renderBody()}else if(a==="bodyWU"){S.bodyWU=b.dataset.v;bodyKeep();renderBody()}else if(a==="bodyCU"){S.bodyCU=b.dataset.v;bodyKeep();renderBody()}else if(a==="bodySave"){bodySave()}else if(a==="bodyDel"){bodyDel(b.dataset.d)}else if(a==="bodyEdit"){S.bodyDate=b.dataset.d;S.bodyDraft=null;renderBody();const f=$("bodyForm");if(f)f.scrollIntoView({behavior:"smooth",block:"center"})}else if(a==="histOpen"){histOpen()}else if(a==="histRestore"){histRestore(b.dataset.id)}else if(a==="importJson"){importJson()}else if(a==="fbLogout"){if(confirm("确定退出登录吗?"))window.FB&&FB.logout()}
   else if(a==="gRen"){gRenOpen()}
   else if(a==="gnClose"){$("gn").hidden=true}
   else if(a==="gnSave"){gRenSave()}
