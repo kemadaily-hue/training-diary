@@ -2926,6 +2926,8 @@ async function planSend(){const c=S.chatWith;if(!c||!S.plSel.length)return;const
   const order=[];(S.plKinds||[]).forEach(k=>k.xs.forEach(e=>{if(S.plSel.includes(e.id))order.push({id:e.id,n:e.name,g:k.g.k,done:!!(((day(todayStr())||{}).entries||{})[e.id])})}));
   const d=toDate(todayStr()),payload=JSON.stringify({k:"plan",d:(d.getMonth()+1)+"月"+d.getDate()+"日",day:todayStr(),items:order});
   try{const doc=await chatDoc(c,payload);await S.db.collection("dm/"+S.uid+"/m").add(doc);$("pl").hidden=true;box_scroll();
+    /* 发起了今天的一起练:把选到的部位放进首页「今天」(已经练过、受伤休息中的不动) */
+    {const t=todayStr(),gs=[...new Set(order.map(o=>o.g))];let n=0;gs.forEach(g=>{if(!g||injGet(g)||planGet(g)===t)return;setPlan(g,t,true);n++});if(n){render();try{tlToast("已把 "+gs.filter(g=>!injGet(g)).join("、")+" 加到今天的训练")}catch(e){}}}
     // 发给所有人:当前聊天里没有的人,各自私聊里也发一份,这样每个人都能看到
     const inC=isG(c)?((S.groups[c.slice(2)]||{}).members||[]):[c.slice(2)];
     const rest=Object.keys(S.pubs).filter(u=>u!==S.uid&&S.friends.has(u)&&!inC.includes(u));
