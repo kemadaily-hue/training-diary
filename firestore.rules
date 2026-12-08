@@ -39,9 +39,9 @@ service cloud.firestore {
         && request.resource.data.code is string
         && get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.uid == uid;
     }
-    // 体重比赛:只有自己和好友能看
+    // 体重比赛:加入比赛的人(on=true)所有登录用户都能看
     match /bodyshare/{uid} {
-      allow read: if signed() && (request.auth.uid == uid || exists(/databases/$(database)/documents/friends/$(uid)/f/$(request.auth.uid)));
+      allow read: if signed() && (request.auth.uid == uid || resource.data.on == true);
       allow write: if signed() && request.auth.uid == uid;
     }
     match /cheers/{id} { allow read: if signed(); }
