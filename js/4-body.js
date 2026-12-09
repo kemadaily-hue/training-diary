@@ -47,7 +47,7 @@ function bodyPeople(m){const C=m==="c",mine=C?shareCPts():sharePts(),pk=C?"cpts"
   const all=[S.uid].concat(S.bshareOn?Object.keys(S.bshare).filter(u=>u!==S.uid&&S.bshare[u]&&S.bshare[u].on&&S.bshare[u].pts).sort((a,b)=>(S.bshare[a].name||"").localeCompare(S.bshare[b].name||"")):[]);const ids=C?all.filter(u=>u===S.uid||(S.bshare[u].waist!==false&&S.bshare[u].cpts)):all;
   return ids.map(u=>{const sh=S.bshare[u],pts=(u===S.uid?mine:(sh&&sh[pk]))||{},ds=Object.keys(pts).sort();
     return{u,nm:u===S.uid?"我":(S.names[u]||(sh&&sh.name)||"好友"),c:BS_C[all.indexOf(u)%BS_C.length],pts,ds}})}
-function bodyBoard(wu,cu){const t=todayStr(),rg=S.bodyRange||"all",cut=rg==="week"?shift(t,-6):rg==="month"?shift(t,-29):rg==="q"?shift(t,-89):"",view=S.bodyView||"w",hide=S.bsHide||{};
+function bodyBoard(wu,cu){const t=todayStr(),rg=S.bodyRange||"week",cut=rg==="week"?shift(t,-6):rg==="month"?shift(t,-29):rg==="q"?shift(t,-89):"",view=S.bodyView||"w",hide=S.bsHide||{};
   const MC=view==="c",P=bodyPeople(MC?"c":"w"),cv=v=>r1(MC?BCONV(v,"英寸",cu):BCONV(v,"磅",wu)),UU=MC?cu:wu;
   const rows=P.map(x=>{const inR=x.ds.filter(d=>d>=cut&&d<=t),last=x.ds.length?x.pts[x.ds[x.ds.length-1]]:null,prev=x.ds.length>1?x.pts[x.ds[x.ds.length-2]]:null;
     return Object.assign(x,{last,dPrev:last!=null&&prev!=null?last-prev:null,pct:inR.length>1?(x.pts[inR[inR.length-1]]/x.pts[inR[0]]-1)*100:null})});
@@ -74,7 +74,7 @@ function bodyBoard(wu,cu){const t=todayStr(),rg=S.bodyRange||"all",cut=rg==="wee
   if(!S.bshareOn)h+='<button class="ghost bs-join" data-act="bsJoin">🏆 加入体重比赛,和大家比一比</button>';
   return h+'</div>'}
 /* 画曲线(拖动时只重画这一块) */
-function bodyWindow(){const t=todayStr(),rg=S.bodyRange||"all",B=S.body||{},first=Object.keys(B).sort()[0];
+function bodyWindow(){const t=todayStr(),rg=S.bodyRange||"week",B=S.body||{},first=Object.keys(B).sort()[0];
   let d0=rg==="week"?shift(t,-6):rg==="month"?shift(t,-29):rg==="q"?shift(t,-89):(first||shift(t,-27));if(rg==="all"&&gap(d0,t)<27)d0=shift(t,-27);
   const past=gap(d0,t),d1=shift(t,rg==="all"?Math.max(14,Math.round(past*.55)):Math.round(past*1.5)),p=Math.round(S.bodyPan||0);return [shift(d0,p),shift(d1,p)]}
 function drawBodyChart(boxId){boxId=boxId||"bsChart";const box=$(boxId);if(!box)return;const big=boxId==="bfsChart";const {wu,cu}=bodyUnits(),view=S.bodyView||"w",hide=S.bsHide||{},[D0,D1]=bodyWindow();
@@ -140,7 +140,7 @@ async function bfsOpen(){const m=$("bfs");m.hidden=false;renderBfs();bfsFit(fals
     if(screen.orientation&&screen.orientation.lock){await Promise.race([screen.orientation.lock("landscape"),new Promise((_,rj)=>setTimeout(rj,800))]);setTimeout(()=>bfsFit(true),300)}}catch(e){}}
 function bfsFit(locked){const m=$("bfs");if(m.hidden)return;const portrait=innerHeight>innerWidth;S.bfsRot=!locked&&portrait;m.classList.toggle("rot",S.bfsRot);drawBodyChart("bfsChart")}
 function bfsClose(){const m=$("bfs");m.hidden=true;S.bfsRot=false;m.classList.remove("rot");try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
-function renderBfs(){const rg=S.bodyRange||"all",view=S.bodyView||"w",{wu,cu}=bodyUnits();
+function renderBfs(){const rg=S.bodyRange||"week",view=S.bodyView||"w",{wu,cu}=bodyUnits();
   $("bfsHd").innerHTML='<b>'+(view==="c"?"腰围":view==="pct"?"体重变化 %":"体重")+'<small> · '+(view==="c"?cu:view==="pct"?"%":wu)+'</small></b><span class="seg4 bfs-seg">'+[["week","近一周"],["month","近一月"],["q","近三月"],["all","全部"]].map(([v,l])=>'<button data-act="bfsRange" data-v="'+v+'" aria-pressed="'+(rg===v)+'">'+l+'</button>').join("")+'</span><button class="bfs-x" data-act="bfsClose" aria-label="关闭">×</button>';
   const P=view==="c"?bodyPeople("c"):bodyPeople("w"),hide=S.bsHide||{};$("bfsLg").innerHTML=P.length>1?P.map(x=>'<span class="'+(hide[x.u]?'off':'')+'"><i style="background:'+x.c+'"></i>'+esc(x.nm)+'</span>').join(""):'';
   drawBodyChart("bfsChart");bindBodyDrag("bfsChart")}
