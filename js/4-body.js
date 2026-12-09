@@ -177,7 +177,7 @@ async function bodySave(){const t=todayStr(),d=($("bdDate")||{}).value||S.bodyDa
   if(S.db&&S.base){try{await S.db.collection(S.base+"/body/log").doc(d).set(doc)}catch(e){const m=$("bdMsg");if(m)m.textContent="没保存到云端,请检查网络后再点一次保存。"}}publishShare()}
 async function bodyDel(d){if(!d||!confirm("删除 "+md(d)+" 的体重/腰围记录?"))return;const m=Object.assign({},S.body);delete m[d];S.body=m;if(S.uid)lsSet("tl_body_"+S.uid,m);renderBody();
   if(S.db&&S.base){try{await S.db.collection(S.base+"/body/log").doc(d).delete()}catch(e){}}publishShare()}
-function renderHist(){const el=$("v-hist"),dates=allDates().slice().reverse(),cat=catalog();
+function renderHist(){const el=$("histIn")||$("v-hist"),dates=allDates().slice().reverse(),cat=catalog();
   if(!dates.length){el.innerHTML='<div class="empty">'+(S.loaded||!S.db?"还没有训练记录。":"正在读取记录…")+'</div>';return}
   el.innerHTML=dates.map((d,di)=>{const dy=day(d),ents=dy.entries||{},dt=toDate(d);let body="";
     GROUPS.forEach(g=>{const xs=cat.filter(e=>e.group===g.k&&ents[e.id]);if(!xs.length)return;const f1=!body;body+='<div class="gp'+(f1?' gp1':'')+'"><i class="dot '+g.c+'"></i>'+g.k+'</div>'+(f1?'<span class="hh">重量</span><span class="hh">次数</span><span class="hh hh-r">容量</span>':'');
@@ -190,3 +190,10 @@ function renderHist(){const el=$("v-hist"),dates=allDates().slice().reverse(),ca
         body+=nm+mid+hv+(e.note&&sets.length?'<span class="hnote">'+esc(e.note)+'</span>':'')})});
     const parts=[...new Set(cat.filter(e=>ents[e.id]).map(e=>e.part))].join("、");
     return '<details class="day hday" data-fold="h_'+d+'"'+(foldOpen("h_"+d,di===0)?' open':'')+'><summary class="day-h"><b>'+(dt.getMonth()+1)+'月'+dt.getDate()+'日</b><span class="sync">'+WD[dt.getDay()]+' · '+esc(parts||(Object.keys(ents).length+' 个动作'))+'</span><span class="sp"></span><span class="chev"></span></summary><div class="hg">'+body+'</div>'+(dy.note?'<div class="dn">备注:'+esc(dy.note)+'</div>':'')+'<div class="hd-f"><button data-act="editDay" data-d="'+d+'">修改这一天</button></div></details>'}).join("")}
+
+/* 「进步」页底部:训练历史(原来的历史 tab),默认折叠 */
+const _renderProgBase=renderProg;
+renderProg=function(){_renderProgBase.apply(this,arguments);if(S.progEx||S.progPart)return;const el=$("v-prog");if(!el||el.querySelector(".hist-psec"))return;
+  const n=allDates().length,open=foldOpen("p_hist",false);
+  el.insertAdjacentHTML("beforeend",'<div class="sec"><details class="fold hist-psec" data-fold="p_hist"'+(open?' open':'')+'><summary><h2>训练历史 <small>'+n+' 天</small></h2><span class="chev"></span></summary><div id="histIn"></div></details></div>');
+  const d=el.querySelector(".hist-psec"),fill=()=>{if(d.open&&!d._f){d._f=1;renderHist()}};fill();d.addEventListener("toggle",fill)};

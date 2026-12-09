@@ -283,12 +283,12 @@ async function boot(){ if(sbOn()){S.sandbox=true;S.skin="default";applySkin();S.
 /* ---------- 渲染 ---------- */
 function render(){
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===S.tab));
-  if(S.tab==="hist"){S.tab="prog";S.progSub="hist"}const _ph=S.tab==="prog"&&S.progSub==="hist";
+  if(S.tab==="hist"){S.tab="prog";S.progSub="hist"}const _ph=false; /* 历史已并入「进步」页底部的「训练历史」折叠区 */
   $("v-train").hidden=S.tab!=="train";$("v-prog").hidden=S.tab!=="prog"||_ph;$("v-hist").hidden=!_ph;$("v-body").hidden=S.tab!=="body";$("v-musc").hidden=S.tab!=="musc";$("v-set").hidden=S.tab!=="set";$("v-cheer").hidden=S.tab!=="cheer";
   $("datebar").hidden=S.tab!=="train";
   if(S.tab!=="train")$("backBtn").hidden=!(S.tab==="cheer"&&S.chatWith);if(!(S.tab==="cheer"&&S.chatWith))$("chatPin").hidden=true;$("chatNewBtn").hidden=!(S.tab==="cheer"&&!S.chatWith&&S.chatReady);$("bodySetBtn").hidden=S.tab!=="body";
   const _d=toDate(S.date);$("pageTitle").textContent=S.tab==="train"?(S.date===todayStr()?"今日训练":"补记训练")+"("+(_d.getMonth()+1)+"月"+_d.getDate()+"日)":S.tab==="prog"?(_ph?"训练历史":"训练进步"):S.tab==="body"?"体重":S.tab==="musc"?"肌肉图":S.tab==="set"?"设置":S.tab==="cheer"?(S.chatWith?convName(S.chatWith):"一起练"):"训练历史";{const gb=$("gRenBtn");if(gb)gb.hidden=!(S.tab==="cheer"&&S.chatWith&&isG(S.chatWith))}
-  if(S.tab==="train")renderTrain();else if(S.tab==="prog"){if(_ph)renderHist();else renderProg();if(!S.progEx&&!S.progPart){const pv=$(_ph?"v-hist":"v-prog");pv.insertAdjacentHTML("afterbegin",'<div class="prog-seg"><div class="vsw" role="group" aria-label="进步或历史"><button data-act="progSub" data-v="prog" aria-pressed="'+!_ph+'">进步</button><button data-act="progSub" data-v="hist" aria-pressed="'+_ph+'">历史</button></div></div>')}}else if(S.tab==="body")renderBody();else if(S.tab==="musc")renderMusc();else if(S.tab==="set")renderSet();else if(S.tab==="cheer"){renderCheer();markSeen()}else renderHist();
+  if(S.tab==="train")renderTrain();else if(S.tab==="prog"){if(_ph)renderHist();else renderProg();}else if(S.tab==="body")renderBody();else if(S.tab==="musc")renderMusc();else if(S.tab==="set")renderSet();else if(S.tab==="cheer"){renderCheer();markSeen()}else renderHist();
   syncHist();updDot();
   {const sl=$("slogan");const L=["再来一组!","今天的汗水,明天的力量","NO PAIN, NO GAIN","比昨天更强一点","重量不会骗人","LIGHT WEIGHT, BABY!","坚持就是超能力","每一组都算数"];
    const k=S.date.split("-").reduce((a,x)=>a+ +x,0);sl.textContent=L[k%L.length];sl.hidden=!(S.skin==="power"&&S.tab==="train"&&!S.part)}
