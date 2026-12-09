@@ -198,6 +198,15 @@ function repairCatalog(){if(!S.db||!S.base||!S.loaded||S.fromCache||!S.catReady|
   miss.forEach(id=>{const it=clone(lib.find(e=>e.id===id)),en=last[id]||{};if(en.unit&&it.kind!=="cardio"&&it.kind!=="time")it.units={[en.variant||(it.variants||[])[0]||""]:en.unit};list.push(it)});
   saveCatalog(list);setTimeout(()=>{S.repairing=false},3000);
   try{tlToast("已从训练记录里自动找回 "+miss.length+" 个动作")}catch(e){}}
+/* 一次性数据修正(2026-12):马克的「后踢机」早期把档位记成了几十(60 = 6 档),统一除以 10、单位改成「刻度」。只对他的账号执行一次 */
+async function fixKickback(){try{const fu=window.FB&&FB.user&&FB.user();if(!fu||String(fu.email||"").toLowerCase()!=="ke.ma.daily@gmail.com")return;
+  if(!S.db||!S.base||S.fromCache||S.kbFixing)return;S.kbFixing=true;
+  const ref=S.db.doc(S.base+"/migr"),sn=await ref.get({source:"server"});if(sn.exists&&(sn.data()||{}).kick10)return;
+  let n=0;Object.keys(S.days||{}).sort().forEach(d=>{const day=S.days[d],e=day&&day.entries&&day.entries.glute_kick;if(!e||!Array.isArray(e.sets))return;
+    let ch=false;const fx=s=>{if(s&&typeof s.w==="number"&&s.w>=10){s.w=Math.round(s.w)/10;ch=true}(s&&s.d||[]).forEach(fx)};
+    const ne=clone(e);ne.sets.forEach(fx);if(ne.unit!=="刻度"){ne.unit="刻度";ch=true}
+    if(ch){const obj=clone(day);obj.date=d;obj.entries.glute_kick=ne;saveDay(obj);n++}});
+  await ref.set({kick10:true,n,t:Date.now()},{merge:true});if(n)try{tlToast("已把后踢机 "+n+" 天的旧记录改成档位")}catch(e){}}catch(e){console.error("fixKickback",e);S.kbFixing=false}}
 async function histOpen(){const m=$("bkMsg"),box=$("histBox");if(!box)return;if(!S.db){if(m)m.textContent="连上云端后才能查看。";return}
   box.innerHTML='<div class="sync">正在读取…</div>';
   try{const q=await S.db.collection(S.base+"/catalog_hist/v").orderBy("t","desc").limit(15).get();
@@ -265,7 +274,7 @@ async function boot(){ if(sbOn()){S.sandbox=true;S.skin="default";applySkin();S.
   initChat(db).catch(e=>{S.chatErr="加密聊天初始化失败,请刷新重试。";if(S.tab==="cheer")renderCheer()});
   try{const c=await db.doc(S.base+"/catalog").get();if(!c.exists)await importPending(db,usr)}catch(e){}
   db.collection(S.base+"/train/days").orderBy("date","desc").limit(1000).onSnapshot(snap=>{
-    const m={};snap.docs.forEach(d=>{const v=d.data();if(v&&v.date)m[v.date]=v});S.days=m;S.dates=null;S.loaded=true;S.fromCache=false;maybeMigrate();saveCache();setTimeout(repairCatalog,0);
+    const m={};snap.docs.forEach(d=>{const v=d.data();if(v&&v.date)m[v.date]=v});S.days=m;S.dates=null;S.loaded=true;S.fromCache=false;maybeMigrate();saveCache();setTimeout(repairCatalog,0);setTimeout(fixKickback,500);
     if(!Object.keys(S.inflight).some(k=>S.inflight[k]))setSync(pendCount()?"还有 "+pendCount()+" 天的记录待同步":"已同步");render()},
     e=>{console.error("days listener",e);setSync("云端连接中断,请刷新页面"+(e&&e.code?"("+e.code+")":""),true)});
   db.doc(S.base+"/catalog").onSnapshot(s=>{if(S.catW>0)return; /* 本机正在保存动作列表时,不被旧数据盖回去 */const v=s.exists?s.data():null;S.catalog=v&&Array.isArray(v.list)?clone(v.list):null;S.catReady=true;S.catServer=S.catServer||!s.fromCache;maybeMigrate();saveCache();render();setTimeout(repairCatalog,0)},()=>{S.catReady=true;render()});
