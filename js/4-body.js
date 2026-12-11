@@ -91,19 +91,12 @@ function drawBodyChart(boxId){boxId=boxId||"bsChart";const box=$(boxId);if(!box)
 
 function timeChart(series,d0,d1,unit,opt){opt=opt||{};const W=opt.W||340,H=opt.H||200,L=34,R=12,T=14,B=26,t0=ts(d0),t1=ts(d1),span=Math.max(1,t1-t0);
   const X=d=>L+(ts(d)-t0)/span*(W-L-R);
-  /* 纵轴分段:几个人的体重差得远(比如 57 和 77 公斤)时,中间那段空白不画,每人各占一段,起伏都看得清 */
-  const rng=series.map(sr=>{const vs=sr.pts.filter(p=>p.date>=d0&&p.date<=d1).map(p=>p.v);return vs.length?[Math.min(...vs),Math.max(...vs)]:null}).filter(Boolean).sort((a,b)=>a[0]-b[0]);
-  let bands=[];rng.forEach(([a,b])=>{const last=bands[bands.length-1],pad=Math.max((b-a)*.2,Math.abs(b)*.004,.3);
-    if(last&&a-pad<=last[1]+Math.max(1,(last[1]-last[0])*.6))last[1]=Math.max(last[1],b);else bands.push([a,b])});
-  if(!bands.length)bands=[[0,1]];
-  bands=bands.map(([a,b])=>{const pd=Math.max((b-a)*.15,Math.abs(b)*.003,.2);return[a-pd,b+pd]}).reverse(); // 高的在上
-  const GAP=18,nb=bands.length,bh=(H-T-B-GAP*(nb-1))/nb,top=i=>T+i*(bh+GAP);
-  const Y=v=>{let bi=bands.findIndex(([a,b])=>v>=a&&v<=b);if(bi<0){bi=0;let best=1e9;bands.forEach(([a,b],i)=>{const dd=Math.min(Math.abs(v-a),Math.abs(v-b));if(dd<best){best=dd;bi=i}})}
-    const [a,b]=bands[bi];return top(bi)+(b-v)/(b-a||1)*bh};
-  let g="";const fmtT=v=>{const r=Math.abs(bands[0][1]-bands[0][0])<3?Math.round(v*10)/10:Math.round(v);return r};
-  bands.forEach(([a,b],i)=>{const n=nb>1?2:3;for(let k=0;k<=n;k++){const v=b-k*(b-a)/n,y=top(i)+k*bh/n;
-      g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(L-4)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="var(--muted)">'+(Math.round(v*10)/10)+'</text>'}
-    if(i<nb-1){const yb=top(i)+bh+GAP/2;g+='<path d="M'+(L-6)+' '+(yb+3)+'l6 -6M'+(L-6)+' '+(yb+7)+'l6 -6" stroke="var(--muted)" stroke-width="1.2" fill="none"/><line x1="'+L+'" x2="'+(W-R)+'" y1="'+yb.toFixed(1)+'" y2="'+yb.toFixed(1)+'" stroke="var(--line)" stroke-dasharray="2 4"/>'}});
+  /* 统一纵轴:所有人共用一条连续的 Y 轴 */
+  const vs=[];series.forEach(sr=>sr.pts.forEach(p=>{if(p.date>=d0&&p.date<=d1)vs.push(p.v)}));
+  let lo=vs.length?Math.min(...vs):0,hi=vs.length?Math.max(...vs):1;const pd=Math.max((hi-lo)*.1,Math.abs(hi)*.003,.3);lo-=pd;hi+=pd;
+  const ph=H-T-B,Y=v=>T+(hi-v)/(hi-lo||1)*ph;
+  let g="";const n=4;for(let k=0;k<=n;k++){const v=hi-k*(hi-lo)/n,y=T+k*ph/n;
+    g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(L-4)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="var(--muted)">'+(hi-lo<5?Math.round(v*10)/10:Math.round(v))+'</text>'}
   const days=Math.round(span/864e5),step=days<=16?2:days<=45?7:days<=120?14:30;
   for(let d=d0;d<=d1;d=shift(d,step)){const x=X(d);g+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+(H-B)+'" y2="'+(H-B+3)+'" stroke="var(--muted)"/><text x="'+x.toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9" fill="var(--muted)">'+md(d)+'</text>'}
   const t=todayStr(),xt=X(t);g+='<rect x="'+xt.toFixed(1)+'" y="'+T+'" width="'+(W-R-xt).toFixed(1)+'" height="'+(H-T-B)+'" fill="var(--sunken)" opacity=".35"/><line x1="'+xt.toFixed(1)+'" x2="'+xt.toFixed(1)+'" y1="'+(T-4)+'" y2="'+(H-B)+'" stroke="var(--muted)" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="4 4"/><text x="'+xt.toFixed(1)+'" y="'+(T-5)+'" text-anchor="middle" font-size="9" font-weight="600" fill="var(--muted)" opacity=".8">今天</text>';
